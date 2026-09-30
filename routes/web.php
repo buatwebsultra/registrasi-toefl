@@ -152,6 +152,10 @@ Route::middleware(['operator'])->prefix('admin')->group(function () {
         Route::get('/settings/certificate', [SettingController::class, 'certificateSettings'])->name('admin.settings.certificate');
         Route::post('/settings/certificate', [SettingController::class, 'updateCertificateSettings'])->name('admin.settings.certificate.update');
         Route::delete('/settings/certificate/signature', [SettingController::class, 'deleteCertificateSignature'])->name('admin.settings.certificate.delete-signature');
+        Route::post('/settings/certificate/signers', [SettingController::class, 'storeSigner'])->name('admin.settings.certificate.signers.store');
+        Route::put('/settings/certificate/signers/{id}', [SettingController::class, 'updateSigner'])->name('admin.settings.certificate.signers.update');
+        Route::delete('/settings/certificate/signers/{id}', [SettingController::class, 'deleteSigner'])->name('admin.settings.certificate.signers.delete');
+        Route::post('/settings/certificate/signers/{id}/reset-signature', [SettingController::class, 'resetSignerSignature'])->name('admin.settings.certificate.signers.reset-signature');
     });
 
     // Admin Profile Routes

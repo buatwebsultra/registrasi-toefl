@@ -441,14 +441,17 @@
                     </table>
 
                     @php
-                        $signerTitle = \App\Models\Setting::get('certificate_signer_title', 'Head of UPA Bahasa UHO,');
+                        $testDate = $participant->schedule ? $participant->schedule->date : null;
+                        $signer = \App\Models\CertificateSigner::getSignerForDate($testDate);
+
+                        $signerTitle = $signer ? $signer->title : \App\Models\Setting::get('certificate_signer_title', 'Head of UPA Bahasa UHO,');
                         $signerName = !empty($participant->schedule->signature_name) 
                             ? $participant->schedule->signature_name 
-                            : \App\Models\Setting::get('certificate_signer_name', 'Ir. Uniadi Mangidi, S.T., M.T., M.Eng.Sc');
+                            : ($signer ? $signer->name : \App\Models\Setting::get('certificate_signer_name', 'Ir. Uniadi Mangidi, S.T., M.T., M.Eng.Sc'));
                         $signerNip = !empty($participant->schedule->signature_nip) 
                             ? $participant->schedule->signature_nip 
-                            : \App\Models\Setting::get('certificate_signer_nip', '19750614 200212 1 002');
-                        $signatureFilePath = \App\Models\Setting::getSignaturePath();
+                            : ($signer ? $signer->nip : \App\Models\Setting::get('certificate_signer_nip', '19750614 200212 1 002'));
+                        $signatureFilePath = $signer ? $signer->getSignaturePath() : \App\Models\Setting::getSignaturePath();
                         $signatureMime = 'image/png';
                         if ($signatureFilePath && file_exists($signatureFilePath)) {
                             $ext = strtolower(pathinfo($signatureFilePath, PATHINFO_EXTENSION));
