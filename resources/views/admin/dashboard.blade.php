@@ -554,6 +554,74 @@
                         </div>
                     </div>
                 </div>
+
+                @if(!empty($systemInfo))
+                    <div class="premium-card mt-4">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-server me-2 text-primary"></i>Info Aplikasi &amp; Server</h5>
+                            @php
+                                $envIsProd = ($systemInfo['environment'] ?? '') === 'production';
+                            @endphp
+                            <span class="badge rounded-pill {{ $envIsProd ? 'bg-success bg-opacity-10 text-success' : 'bg-warning bg-opacity-10 text-dark' }} px-2 py-1" style="font-size: 0.72rem;">
+                                {{ strtoupper($systemInfo['environment'] ?? '-') }}
+                            </span>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="d-flex flex-column gap-2 small">
+                                <div class="d-flex justify-content-between align-items-center pb-2 border-bottom">
+                                    <span class="text-muted"><i class="fas fa-tag me-2 text-primary"></i>Versi Aplikasi</span>
+                                    <span class="fw-bold text-dark">
+                                        v{{ $systemInfo['app_version'] }}
+                                        @if(!empty($systemInfo['git_commit']))
+                                            <code class="ms-1 text-primary" style="font-size: 0.78rem;">#{{ $systemInfo['git_commit'] }}</code>
+                                        @endif
+                                    </span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center pb-2 border-bottom">
+                                    <span class="text-muted"><i class="fab fa-laravel me-2 text-danger"></i>Framework</span>
+                                    <span class="fw-semibold text-dark">Laravel {{ $systemInfo['laravel_version'] }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center pb-2 border-bottom">
+                                    <span class="text-muted"><i class="fab fa-php me-2 text-info"></i>PHP</span>
+                                    <span class="fw-semibold text-dark">{{ $systemInfo['php_version'] }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center pb-2 border-bottom">
+                                    <span class="text-muted"><i class="fas fa-database me-2 text-success"></i>Database</span>
+                                    <span class="fw-semibold text-dark">{{ $systemInfo['database'] }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center pb-2 border-bottom">
+                                    <span class="text-muted"><i class="fas fa-microchip me-2 text-secondary"></i>Server / OS</span>
+                                    <span class="fw-semibold text-dark text-end">{{ $systemInfo['os'] }} &bull; {{ $systemInfo['server_software'] }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center pb-2 border-bottom">
+                                    <span class="text-muted"><i class="fas fa-upload me-2 text-warning"></i>Batas Upload / Memori</span>
+                                    <span class="fw-semibold text-dark">{{ $systemInfo['upload_limit'] }} &bull; {{ $systemInfo['memory_limit'] }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center pb-2 border-bottom">
+                                    <span class="text-muted"><i class="fas fa-clock me-2 text-muted"></i>Waktu Server</span>
+                                    <span class="fw-semibold text-dark">{{ $systemInfo['server_time'] }} <span class="text-muted">({{ $systemInfo['timezone'] }})</span></span>
+                                </div>
+                                @if(!is_null($systemInfo['disk_percent']))
+                                    @php
+                                        $diskBarClass = $systemInfo['disk_percent'] >= 85 ? 'bg-danger' : ($systemInfo['disk_percent'] >= 70 ? 'bg-warning' : 'bg-success');
+                                    @endphp
+                                    <div class="pt-1">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <span class="text-muted"><i class="fas fa-hdd me-2 text-secondary"></i>Penyimpanan Disk</span>
+                                            <span class="fw-semibold text-dark">{{ $systemInfo['disk_percent'] }}% terpakai</span>
+                                        </div>
+                                        <div class="progress rounded-pill" style="height: 6px;">
+                                            <div class="progress-bar {{ $diskBarClass }}" role="progressbar"
+                                                style="width: {{ $systemInfo['disk_percent'] }}%;"
+                                                aria-valuenow="{{ $systemInfo['disk_percent'] }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                        <div class="text-muted mt-1" style="font-size: 0.74rem;">{{ $systemInfo['disk_summary'] }}</div>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endif
             </div>
 
             <!-- Main Schedule Table -->

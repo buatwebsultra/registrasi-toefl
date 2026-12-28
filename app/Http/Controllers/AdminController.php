@@ -184,7 +184,84 @@ class AdminController extends Controller
             ->sort()
             ->values();
 
-        return view('admin.dashboard', compact('schedules', 'totalParticipants', 'availableDates', 'searchDate', 'searchResults', 'searchQuery'));
+        $systemInfo = $this->getSystemInfo();
+
+        return view('admin.dashboard', compact('schedules', 'totalParticipants', 'availableDates', 'searchDate', 'searchResults', 'searchQuery', 'systemInfo'));
+    }
+
+    /**
+     * Collect safe application & server metadata for the Admin/Operator dashboard
+     * without using shell commands or exposing secrets.
+     */
+    private function getSystemInfo(): array
+    {
+        // Resolve short Git commit hash purely via filesystem (no exec/shell_exec)
+        $gitCommit = null;
+        $headPath = base_path('.git/HEAD');
+        if (is_readable($headPath)) {
+            $headContent = trim((string) @file_get_contents($headPath));
+            if (str_starts_with($headContent, 'ref: ')) {
+                $refPath = base_path('.git/' . trim(substr($headContent, 5)));
+                if (is_readable($refPath)) {
+                    $gitCommit = substr(trim((string) @file_get_contents($refPath)), 0, 7);
+                }
+            } elseif (preg_match('/^[0-9a-f]{7,40}$/i', $headContent)) {
+                $gitCommit = substr($headContent, 0, 7);
+            }
+        }
+
+        // Database engine & version
+        $dbDriver = DB::getDriverName();
+        $dbLabel = strtoupper($dbDriver);
+        try {
+            if (in_array($dbDriver, ['mysql', 'mariadb'], true)) {
+                $verRow = DB::selectOne('SELECT VERSION() AS ver');
+                $rawVer = (string) ($verRow->ver ?? '');
+                $engine = stripos($rawVer, 'mariadb') !== false ? 'MariaDB' : 'MySQL';
+                $cleanVer = preg_replace('/-.*$/', '', $rawVer);
+                $dbLabel = trim($engine . ' ' . $cleanVer);
+            } elseif ($dbDriver === 'sqlite') {
+                $verRow = DB::selectOne('SELECT sqlite_version() AS ver');
+                $dbLabel = 'SQLite ' . ($verRow->ver ?? '');
+            }
+        } catch (\Throwable $e) {
+            // Keep default driver label
+        }
+
+        // Disk usage (storage path)
+        $diskFree = @disk_free_space(base_path());
+        $diskTotal = @disk_total_space(base_path());
+        $diskPercent = null;
+        $diskSummary = '-';
+        if ($diskFree !== false && $diskTotal !== false && $diskTotal > 0) {
+            $diskUsed = max(0, $diskTotal - $diskFree);
+            $diskPercent = (int) round(($diskUsed / $diskTotal) * 100);
+            $formatGb = fn (float $bytes) => number_format($bytes / (1024 ** 3), 1) . ' GB';
+            $diskSummary = $formatGb($diskFree) . ' tersisa / ' . $formatGb($diskTotal);
+        }
+
+        $serverSoftware = trim((string) ($_SERVER['SERVER_SOFTWARE'] ?? 'PHP Built-in / CLI'));
+        if (strlen($serverSoftware) > 36) {
+            $serverSoftware = substr($serverSoftware, 0, 36) . '…';
+        }
+
+        return [
+            'app_name' => config('app.name', 'SIPENA UHO'),
+            'app_version' => config('app.version', '2.0.0'),
+            'git_commit' => $gitCommit,
+            'laravel_version' => app()->version(),
+            'php_version' => PHP_VERSION,
+            'environment' => app()->environment(),
+            'timezone' => config('app.timezone', 'Asia/Makassar'),
+            'server_time' => now()->format('d M Y, H:i'),
+            'database' => $dbLabel,
+            'os' => PHP_OS_FAMILY,
+            'server_software' => $serverSoftware,
+            'upload_limit' => ini_get('upload_max_filesize') . ' / ' . ini_get('post_max_size'),
+            'memory_limit' => ini_get('memory_limit'),
+            'disk_summary' => $diskSummary,
+            'disk_percent' => $diskPercent,
+        ];
     }
 
     public function createSchedule(Request $request)
