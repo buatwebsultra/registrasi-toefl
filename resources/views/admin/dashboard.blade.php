@@ -557,14 +557,8 @@
 
                 @if(!empty($systemInfo))
                     <div class="premium-card mt-4">
-                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <div class="card-header bg-white">
                             <h5 class="mb-0"><i class="fas fa-server me-2 text-primary"></i>Info Aplikasi &amp; Server</h5>
-                            @php
-                                $envIsProd = ($systemInfo['environment'] ?? '') === 'production';
-                            @endphp
-                            <span class="badge rounded-pill {{ $envIsProd ? 'bg-success bg-opacity-10 text-success' : 'bg-warning bg-opacity-10 text-dark' }} px-2 py-1" style="font-size: 0.72rem;">
-                                {{ strtoupper($systemInfo['environment'] ?? '-') }}
-                            </span>
                         </div>
                         <div class="card-body p-4">
                             <div class="d-flex flex-column gap-2 small">
