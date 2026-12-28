@@ -11,11 +11,7 @@
             <div class="modal-body p-4 bg-light">
                 <div class="bg-white p-3 rounded-3 shadow-sm mb-3">
                     <label class="small text-muted fw-bold text-uppercase">Kategori Tes</label>
-                    @php
-                        $isGraduate = \Str::contains(strtolower($participant->academic_level), ['s2', 's3', 'magister', 'doktor', 'master', 'doctor']);
-                        $displayCategory = $isGraduate ? 'TOEFL-EQUIVALENT' : 'TOEFL-LIKE';
-                    @endphp
-                    <div class="fs-5 fw-bold text-dark">{{ $displayCategory }}</div>
+                    <div class="fs-5 fw-bold text-dark">{{ $participant->display_test_category }}</div>
                 </div>
                 <div class="bg-white p-3 rounded-3 shadow-sm mb-3">
                     <label class="small text-muted fw-bold text-uppercase">Jadwal & Ruangan</label>
@@ -34,6 +30,8 @@
                             <span class="badge bg-success rounded-pill px-3">Terkonfirmasi</span>
                         @elseif($participant->status === 'pending')
                             <span class="badge bg-warning text-dark rounded-pill px-3">Menunggu</span>
+                        @elseif($participant->status === 'registered')
+                            <span class="badge bg-info text-dark rounded-pill px-3">Belum Daftar Tes</span>
                         @else
                             <span class="badge bg-danger rounded-pill px-3">Ditolak</span>
                         @endif
@@ -82,27 +80,21 @@
                 @method('PUT')
                 <input type="hidden" name="participant_id" value="{{ $participant->id }}">
                 <div class="modal-body p-4">
-                    <div class="alert alert-warning border-0 bg-warning bg-opacity-10 mb-4">
+                    <div class="alert alert-warning border-0 bg-warning bg-opacity-10 mb-3 small">
                         <i class="fas fa-exclamation-triangle me-2"></i>
                         Anda akan mereset password untuk peserta <strong>{{ $participant->name }}</strong> dengan
                         Username <strong>{{ $participant->username }}</strong>.
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Password Baru</label>
-                        <input type="password" name="new_password" class="form-control rounded-3" required
-                            minlength="12">
-                        <div class="form-text">Minimal 12 karakter.</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Konfirmasi Password Baru</label>
-                        <input type="password" name="new_password_confirmation" class="form-control rounded-3" required>
-                    </div>
+                    @include('admin.partials.interactive-password-fields', [
+                        'prefix' => 'detailReset',
+                        'minLength' => 12,
+                        'strictSymbols' => true,
+                    ])
                 </div>
                 <div class="modal-footer border-0">
                     <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-warning rounded-pill px-4 fw-bold">Reset Password</button>
+                    <button type="submit" class="btn btn-warning rounded-pill px-4 fw-bold" disabled>Reset Password</button>
                 </div>
             </form>
         </div>

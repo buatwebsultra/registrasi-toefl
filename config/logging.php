@@ -38,6 +38,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Activity Log Database Retention (Months)
+    |--------------------------------------------------------------------------
+    |
+    | Default retention window kept in the `activity_logs` database table when
+    | running `php artisan logs:prune` (older logs are archived to .csv.gz).
+    |
+    */
+
+    'activity_log_retention_months' => (int) env('ACTIVITY_LOG_RETENTION_MONTHS', 6),
+
+    /*
+    |--------------------------------------------------------------------------
     | Log Channels
     |--------------------------------------------------------------------------
     |

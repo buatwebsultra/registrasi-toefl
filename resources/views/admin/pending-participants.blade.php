@@ -3,34 +3,22 @@
 @section('title', 'Peserta Tertunda')
 
 @section('content')
-    <div class="row">
+    <div class="row mb-3">
         <div class="col-md-12">
-            <h1>Validasi Peserta Tertunda</h1>
-            <p class="lead">Daftar peserta yang menunggu konfirmasi pembayaran</p>
-            <a href="{{ route('admin.dashboard') }}" class="btn btn-secondary mb-3">Kembali ke Dashboard</a>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h1 class="h3 fw-bold mb-1">Validasi Peserta Tertunda</h1>
+                    <p class="text-muted small mb-0">Daftar peserta yang menunggu konfirmasi pembayaran</p>
+                </div>
+                <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-secondary rounded-pill px-3">
+                    <i class="fas fa-arrow-left me-1"></i>Kembali ke Dashboard
+                </a>
+            </div>
         </div>
     </div>
-    @if(session('success'))
-        <div class="row">
-            <div class="col-md-12">
-                <div class="alert alert-success">
-                    {{ session('success') }}
-                </div>
-            </div>
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div class="row">
-            <div class="col-md-12">
-                <div class="alert alert-danger">
-                    {{ session('error') }}
-                </div>
-            </div>
-        </div>
-    @endif
-    <div class="col-md-12 mb-4">
-        <div class="card shadow-sm border-0">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card shadow-sm border-0 rounded-4">
             <div class="card-header bg-white py-3">
                 <h6 class="mb-0 fw-bold text-dark"><i class="fas fa-filter me-2 text-primary"></i>Cari & Filter Peserta</h6>
             </div>
@@ -85,13 +73,19 @@
                 </form>
             </div>
         </div>
+        </div>
     </div>
 
     <div class="row">
         <div class="col-md-12">
-            <div class="card">
-                <div class="card-header">
-                    <h5>Daftar Peserta Tertunda ({{ $pendingParticipants->count() }})</h5>
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-header bg-white py-3">
+                    @php
+                        $pendingTotal = method_exists($pendingParticipants, 'total')
+                            ? $pendingParticipants->total()
+                            : $pendingParticipants->count();
+                    @endphp
+                    <h5 class="mb-0 fw-bold">Daftar Peserta Tertunda ({{ $pendingTotal }})</h5>
                 </div>
                 <div class="card-body">
                     @if($pendingParticipants->isEmpty())
@@ -123,9 +117,23 @@
                                         <tr>
                                             <td>{{ ($pendingParticipants->currentPage() - 1) * $pendingParticipants->perPage() + $loop->iteration }}</td>
                                             <td>{{ $participant->nim }}</td>
-                                            <td>{{ $participant->name }}</td>
+                                            <td>
+                                                {{ $participant->name }}
+                                                @if($participant->has_taken_course)
+                                                    <div><span class="badge bg-primary bg-opacity-10 text-primary rounded-pill" style="font-size: 0.7rem;"><i class="fas fa-chalkboard-teacher me-1"></i>Pernah Kursus</span></div>
+                                                @elseif($participant->course_notes)
+                                                    <div><span class="badge bg-secondary bg-opacity-10 text-dark rounded-pill" style="font-size: 0.7rem;"><i class="fas fa-sticky-note me-1"></i>Ada Keterangan</span></div>
+                                                @endif
+                                            </td>
                                             <td>{{ $participant->email }}</td>
-                                            <td>{{ $participant->studyProgram->name }} {{ $participant->studyProgram->level }}</td>
+                                            <td>
+                                                @if($participant->isGeneral())
+                                                    <span class="badge bg-info text-dark rounded-pill">Umum</span>
+                                                    <div class="small text-muted">{{ $participant->institution ?? $participant->major ?? 'Umum' }}</div>
+                                                @else
+                                                    {{ optional($participant->studyProgram)->name ?? ($participant->major ?? '-') }} {{ optional($participant->studyProgram)->level ?? '' }}
+                                                @endif
+                                            </td>
                                             <td>{{ $participant->faculty }}</td>
                                             <td>{{ $participant->test_category }}</td>
                                             <td>
@@ -198,10 +206,20 @@
                                                 <td>{{ $participant->email }}</td>
                                             </tr>
                                             <tr>
-                                                <td class="text-muted"><small>Jurusan</small></td>
+                                                <td class="text-muted"><small>{{ $participant->isGeneral() ? 'Instansi / Asal' : 'Jurusan' }}</small></td>
                                                 <td>:</td>
-                                                <td>{{ $participant->studyProgram->name }}
-                                                    {{ $participant->studyProgram->level }}</td>
+                                                <td>
+                                                    @if($participant->isGeneral())
+                                                        <span class="badge bg-info text-dark me-1">Peserta Umum</span>
+                                                        {{ $participant->institution ?? $participant->major ?? 'Umum' }}
+                                                        @if($participant->test_purpose)
+                                                            <div class="small text-muted">Keperluan: {{ $participant->test_purpose }}</div>
+                                                        @endif
+                                                    @else
+                                                        {{ optional($participant->studyProgram)->name ?? ($participant->major ?? '-') }}
+                                                        {{ optional($participant->studyProgram)->level ?? '' }}
+                                                    @endif
+                                                </td>
                                             </tr>
                                             <tr>
                                                 <td class="text-muted"><small>Fakultas</small></td>
@@ -226,6 +244,27 @@
                                                         class="badge bg-secondary">{{ $participant->payment_date ? $participant->payment_date->format('d M Y H:i:s') : '-' }}</span>
                                                 </td>
                                             </tr>
+                                            @if($participant->hasCourseInfo())
+                                                <tr>
+                                                    <td class="text-muted"><small>Kursus / Ket.</small></td>
+                                                    <td>:</td>
+                                                    <td>
+                                                        @if($participant->has_taken_course)
+                                                            <span class="badge bg-primary bg-opacity-10 text-primary mb-1">Pernah Kursus</span>
+                                                        @endif
+                                                        @if($participant->course_verification_status === 'verified')
+                                                            <span class="badge bg-success mb-1">Terverifikasi</span>
+                                                        @elseif($participant->course_verification_status === 'not_found')
+                                                            <span class="badge bg-danger mb-1">Tidak Terbukti</span>
+                                                        @else
+                                                            <span class="badge bg-warning text-dark mb-1">Belum Dicek</span>
+                                                        @endif
+                                                        @if($participant->course_notes)
+                                                            <div class="small text-dark">{{ $participant->course_notes }}</div>
+                                                        @endif
+                                                    </td>
+                                                </tr>
+                                            @endif
                                             <tr>
                                                 <td class="text-muted"><small>WhatsApp</small></td>
                                                 <td>:</td>

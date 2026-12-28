@@ -2,18 +2,18 @@
 
 @section('title', 'Login Admin')
 
+@section('hide-header', 'true')
+@section('hide-footer', 'true')
+@section('hide-global-alerts', 'true')
+
 @section('content')
 <div class="row justify-content-center">
     <div class="col-md-6">
         <div class="card">
             <div class="card-header">
-                <h4 class="text-center">Login Admin</h4>
+                <h4 class="text-center mb-0">Login Admin</h4>
             </div>
             <div class="card-body">
-                @if(session('error'))
-                    <div class="alert alert-danger">{{ session('error') }}</div>
-                @endif
-
                 <form method="POST" action="{{ route('admin.login') }}">
                     @csrf
                     <div class="mb-3">
@@ -48,4 +48,8 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('modals')
+    @include('auth.partials.login-error-modal')
 @endsection

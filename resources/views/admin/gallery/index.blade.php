@@ -16,23 +16,6 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-
-    @if($errors->any())
-        <div class="alert alert-danger">
-            <ul class="mb-0">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
     <div class="row">
         <!-- Form Upload -->
         <div class="col-md-4">
@@ -41,25 +24,32 @@
                     <h5 class="mb-0"><i class="fas fa-upload me-2"></i>Upload Item Baru</h5>
                 </div>
                 <div class="card-body">
-                    <form action="{{ route('admin.gallery.store') }}" method="POST" enctype="multipart/form-data">
+                    <div id="galleryUploadAlert" class="alert alert-warning border-0 rounded-3 small d-none" role="alert">
+                        <i class="fas fa-exclamation-triangle me-1"></i>
+                        <span id="galleryUploadAlertText"></span>
+                    </div>
+                    <form action="{{ route('admin.gallery.store') }}" method="POST" enctype="multipart/form-data" id="galleryUploadForm">
                         @csrf
                         <div class="mb-3">
                             <label for="title" class="form-label">Judul (Opsional)</label>
-                            <input type="text" class="form-control" id="title" name="title" placeholder="Contoh: Suasana Ujian">
+                            <input type="text" class="form-control" id="title" name="title" value="{{ old('title') }}" placeholder="Contoh: Suasana Ujian">
                         </div>
                         
                         <div class="mb-3">
                             <label for="media_type" class="form-label">Tipe Media</label>
                             <select class="form-select" id="media_type" name="media_type" required>
-                                <option value="image">Gambar (JPG, PNG)</option>
-                                <option value="video">Video (MP4)</option>
+                                <option value="image" {{ old('media_type', 'image') === 'image' ? 'selected' : '' }}>Gambar (JPG, PNG, GIF)</option>
+                                <option value="video" {{ old('media_type') === 'video' ? 'selected' : '' }}>Video (MP4, MOV, AVI)</option>
                             </select>
                         </div>
                         
                         <div class="mb-3">
                             <label for="file" class="form-label">File</label>
-                            <input type="file" class="form-control" id="file" name="file" required>
-                            <div class="form-text">Maks ukuran 10MB.</div>
+                            <input type="file" class="form-control @error('file') is-invalid @enderror" id="file" name="file" accept="image/jpeg,image/png,image/jpg,image/gif" required>
+                            @error('file')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                            <div class="form-text">Maksimal ukuran file <strong>10MB</strong>.</div>
                         </div>
 
                         <div class="mb-3 form-check">
@@ -67,7 +57,7 @@
                             <label class="form-check-label" for="is_active">Langsung Aktifkan</label>
                         </div>
                         
-                        <button type="submit" class="btn btn-primary w-100">
+                        <button type="submit" class="btn btn-primary w-100" id="gallerySubmitBtn">
                             <i class="fas fa-save me-1"></i> Simpan
                         </button>
                     </form>
@@ -156,4 +146,89 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('scripts')
+<script nonce="{{ $csp_nonce ?? '' }}">
+    document.addEventListener('DOMContentLoaded', function () {
+        const mediaType = document.getElementById('media_type');
+        const fileInput = document.getElementById('file');
+        const form = document.getElementById('galleryUploadForm');
+        const alertBox = document.getElementById('galleryUploadAlert');
+        const alertText = document.getElementById('galleryUploadAlertText');
+        const submitBtn = document.getElementById('gallerySubmitBtn');
+        const maxSizeBytes = 10 * 1024 * 1024; // 10MB
+
+        function showAlert(msg) {
+            if (alertBox && alertText) {
+                alertText.textContent = msg;
+                alertBox.classList.remove('d-none');
+            }
+            if (fileInput) fileInput.classList.add('is-invalid');
+        }
+
+        function clearAlert() {
+            if (alertBox) alertBox.classList.add('d-none');
+            if (fileInput) fileInput.classList.remove('is-invalid');
+        }
+
+        function syncAccept() {
+            if (!mediaType || !fileInput) return;
+            fileInput.accept = mediaType.value === 'video'
+                ? 'video/mp4,video/quicktime,video/x-msvideo'
+                : 'image/jpeg,image/png,image/jpg,image/gif';
+        }
+
+        function validateSelectedFile() {
+            clearAlert();
+            if (!fileInput || !fileInput.files || !fileInput.files.length) return true;
+
+            const file = fileInput.files[0];
+            if (file.size > maxSizeBytes) {
+                const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+                showAlert(`Ukuran file terlalu besar (${sizeMB} MB). Maksimal ukuran file adalah 10 MB. Silakan kompres atau pilih file lain.`);
+                return false;
+            }
+
+            const ext = file.name.split('.').pop().toLowerCase();
+            const allowedImage = ['jpg', 'jpeg', 'png', 'gif'];
+            const allowedVideo = ['mp4', 'mov', 'avi'];
+            if (mediaType.value === 'image' && !allowedImage.includes(ext)) {
+                showAlert('Format gambar tidak didukung. Gunakan JPG, PNG, atau GIF.');
+                return false;
+            }
+            if (mediaType.value === 'video' && !allowedVideo.includes(ext)) {
+                showAlert('Format video tidak didukung. Gunakan MP4, MOV, atau AVI.');
+                return false;
+            }
+
+            return true;
+        }
+
+        if (mediaType) {
+            mediaType.addEventListener('change', function () {
+                syncAccept();
+                validateSelectedFile();
+            });
+            syncAccept();
+        }
+
+        if (fileInput) {
+            fileInput.addEventListener('change', validateSelectedFile);
+        }
+
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                if (!validateSelectedFile()) {
+                    e.preventDefault();
+                    return false;
+                }
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Mengunggah...';
+                }
+            });
+        }
+    });
+</script>
 @endsection

@@ -27,6 +27,11 @@ class AuthController extends Controller
             'email' => 'required|email',
             'password' => 'required',
             'cf-turnstile-response' => ['required', 'turnstile'],
+        ], [
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Nama Pengguna atau Kata Sandi tidak sesuai. Pastikan Nama Pengguna dan Kata Sandi yang Anda masukkan benar.',
+            'password.required' => 'Kata sandi wajib diisi.',
+            'cf-turnstile-response.required' => 'Harap selesaikan verifikasi keamanan (Cloudflare Turnstile) terlebih dahulu.',
         ]);
 
         $credentials = $request->only('email', 'password');
@@ -55,8 +60,8 @@ class AuthController extends Controller
         ]);
 
         return back()->withErrors([
-            'email' => 'The provided credentials do not match our records or user is not authorized.',
-        ])->withInput();
+            'email' => 'Nama Pengguna atau Kata Sandi tidak sesuai. Pastikan Nama Pengguna dan Kata Sandi yang Anda masukkan benar.',
+        ])->withInput($request->except('password'));
     }
 
     // Admin logout
@@ -75,9 +80,12 @@ class AuthController extends Controller
     }
 
     // Show participant login form
-    // Show participant login form
-    public function showParticipantLoginForm()
+    public function showParticipantLoginForm(Request $request)
     {
+        if ($request->filled('schedule_id')) {
+            session(['intended_schedule_id' => $request->query('schedule_id')]);
+        }
+
         return view('auth.participant-login');
     }
 
@@ -88,14 +96,19 @@ class AuthController extends Controller
             'username' => 'required|string|alpha_dash|max:255',
             'password' => 'required',
             'cf-turnstile-response' => ['required', 'turnstile'],
+        ], [
+            'username.required' => 'Nama pengguna wajib diisi.',
+            'username.alpha_dash' => 'Nama Pengguna atau Kata Sandi tidak sesuai. Pastikan Nama Pengguna dan Kata Sandi yang Anda masukkan benar.',
+            'password.required' => 'Kata sandi wajib diisi.',
+            'cf-turnstile-response.required' => 'Harap selesaikan verifikasi keamanan (Cloudflare Turnstile) terlebih dahulu.',
         ]);
 
         // Sanitize input
         $username = trim(strip_tags($request->username));
 
         // SECURITY: Constant-time authentication to prevent username enumeration
-        // Fetch the LATEST registration for this username
-        $participant = Participant::where('username', $username)->latest('id')->first();
+        // Fetch the LATEST registration for this username (case-insensitive so NIM/NIK works in any case)
+        $participant = Participant::whereRaw('LOWER(username) = ?', [strtolower($username)])->latest('id')->first();
         
         // Always hash the password even if user doesn't exist (prevents timing attack)
         $passwordHash = $participant ? $participant->password : Hash::make('dummy-password-that-will-never-match');
@@ -122,7 +135,7 @@ class AuthController extends Controller
         ]);
 
         return back()->withErrors([
-            'username' => 'Nama pengguna atau kata sandi salah.',
+            'username' => 'Nama Pengguna atau Kata Sandi tidak sesuai. Pastikan Nama Pengguna dan Kata Sandi yang Anda masukkan benar.',
         ])->withInput($request->except('password'));
     }
 

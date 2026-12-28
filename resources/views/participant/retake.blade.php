@@ -49,14 +49,21 @@
                                 <div class="mb-3">
                                     <label for="test_category" class="form-label">Kategori Tes <span
                                             class="text-danger">*</span></label>
-                                    <select class="form-select" id="test_category" name="test_category" required>
-                                        <option value="">Pilih Kategori Tes</option>
-                                        @foreach($categories as $category)
-                                            <option value="{{ $category }}" {{ old('test_category') == $category ? 'selected' : '' }}>
-                                                {{ $category }}
-                                            </option>
-                                        @endforeach
-                                    </select>
+                                    @if($participant->isGeneral())
+                                        <input type="hidden" name="test_category" value="TOEFL Equivalent">
+                                        <input type="text" class="form-control bg-light fw-semibold" id="test_category"
+                                            value="TOEFL Equivalent" readonly>
+                                        <div class="form-text">Kategori tes otomatis <strong>TOEFL Equivalent</strong> untuk Peserta Umum.</div>
+                                    @else
+                                        <select class="form-select" id="test_category" name="test_category" required>
+                                            <option value="">Pilih Kategori Tes</option>
+                                            @foreach($categories as $category)
+                                                <option value="{{ $category }}" {{ old('test_category') == $category ? 'selected' : '' }}>
+                                                    {{ $category }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -121,6 +128,35 @@
                                     <div class="form-text">Hanya File JPG, PNG (maks 1MB)</div>
                                 </div>
                             </div>
+                        </div>
+
+                        <h5 class="mt-4">Riwayat Kursus &amp; Keterangan Tambahan <span class="badge bg-light text-muted border fw-normal">Opsional</span></h5>
+                        <p class="text-muted small mb-3">Berlaku untuk semua peserta (Umum, D3, S1, S2, dan S3). Tuliskan jika pernah kursus atau ada keterangan lain yang perlu dicek oleh admin.</p>
+                        @php
+                            $retakeCourseVal = old('has_taken_course', $participant->has_taken_course ? '1' : '0');
+                        @endphp
+                        <div class="mb-3">
+                            <div class="d-flex flex-wrap gap-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="has_taken_course" id="retake_course_no" value="0"
+                                        {{ (string) $retakeCourseVal === '0' ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="retake_course_no">Belum Pernah Kursus</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="has_taken_course" id="retake_course_yes" value="1"
+                                        {{ (string) $retakeCourseVal === '1' ? 'checked' : '' }}>
+                                    <label class="form-check-label fw-semibold text-primary" for="retake_course_yes">Pernah Kursus</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="course_notes" class="form-label">Keterangan Kursus / Keterangan Lainnya (Opsional)</label>
+                            <textarea class="form-control @error('course_notes') is-invalid @enderror"
+                                id="course_notes" name="course_notes" rows="3" maxlength="1000"
+                                placeholder="Contoh: Pernah ikut kursus TOEFL di UPA Bahasa UHO bulan ... / Keterangan lain yang dirasa perlu.">{{ old('course_notes', $participant->course_notes) }}</textarea>
+                            @error('course_notes')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
                         </div>
 
                         <div class="d-grid gap-2 d-md-flex justify-content-md-end">
@@ -211,9 +247,6 @@
                 }
             });
         });
-    </script>
-
-
     </script>
 
     <!-- Payment Error Modal -->

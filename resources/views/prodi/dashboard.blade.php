@@ -25,9 +25,9 @@
     </div>
 
     <!-- Statistik Ringkas -->
-    <div class="row mb-4">
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm rounded-4 text-center p-4">
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 text-center p-4 h-100">
                 <div class="text-primary mb-2">
                     <i class="fas fa-users fa-2x"></i>
                 </div>
@@ -35,17 +35,17 @@
                 <p class="text-muted mb-0">Total Mahasiswa Terdaftar</p>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm rounded-4 text-center p-4">
+        <div class="col-12 col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 text-center p-4 h-100">
                 <div class="text-success mb-2">
                     <i class="fas fa-check-circle fa-2x"></i>
                 </div>
-                <h3 class="fw-bold">{{ $participants->where('passed', true)->count() }}</h3>
-                <p class="text-muted mb-0">Lulus (Halaman Ini)</p>
+                <h3 class="fw-bold">{{ $passedCount ?? $participants->where('passed', true)->count() }}</h3>
+                <p class="text-muted mb-0">Total Mahasiswa Lulus</p>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm rounded-4 text-center p-4">
+        <div class="col-12 col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 text-center p-4 h-100">
                 <div class="text-warning mb-2">
                     <i class="fas fa-info-circle fa-2x"></i>
                 </div>
@@ -62,7 +62,7 @@
                 <div class="card-body p-4">
                     <form method="GET" action="{{ route('prodi.dashboard') }}">
                         <div class="row g-3">
-                            <div class="col-md-5">
+                            <div class="col-md-4">
                                 <label class="form-label fw-bold small text-uppercase">Cari Berdasarkan NIM</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-white border-end-0 rounded-start-pill">
@@ -80,10 +80,15 @@
                                     <input type="text" name="search_name" class="form-control border-start-0 rounded-end-pill" placeholder="Masukkan Nama..." value="{{ request('search_name') }}">
                                 </div>
                             </div>
-                            <div class="col-md-2 d-flex align-items-end">
-                                <button type="submit" class="btn btn-primary w-100 rounded-pill">
-                                    <i class="fas fa-search me-2"></i>Cari
+                            <div class="col-md-3 d-flex align-items-end gap-2">
+                                <button type="submit" class="btn btn-primary flex-fill rounded-pill">
+                                    <i class="fas fa-search me-1"></i>Cari
                                 </button>
+                                @if(request()->filled('search_nim') || request()->filled('search_name'))
+                                    <a href="{{ route('prodi.dashboard') }}" class="btn btn-outline-secondary rounded-pill px-3" title="Reset pencarian">
+                                        <i class="fas fa-undo"></i>
+                                    </a>
+                                @endif
                             </div>
                         </div>
                     </form>
@@ -129,7 +134,7 @@
                                     </td>
                                     <td>
                                         @if($p->test_score)
-                                            <span class="badge rounded-pill {{ $p->passed ? 'bg-success' : 'bg-warning' }} px-3 py-2">
+                                            <span class="badge rounded-pill {{ $p->passed ? 'bg-success' : 'bg-danger' }} px-3 py-2">
                                                 {{ $p->passed ? 'LULUS' : 'TIDAK LULUS' }}
                                             </span>
                                         @else

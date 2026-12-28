@@ -21,10 +21,20 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Handle File/Post Too Large errors (413)
+        // Handle File/Post Too Large errors (413) with a clear user-friendly message
         $exceptions->render(function (\Illuminate\Http\Exceptions\PostTooLargeException $e, $request) {
-            return redirect()->back()
-                ->withInput()
-                ->with('error', 'Ukuran file yang Anda kirimkan terlalu besar. Silakan kompres file Anda menjadi maksimal 2MB per file.');
+            $maxLabel = $request->is('admin/gallery*') ? '10MB' : '1MB';
+            $message = "Ukuran file yang Anda unggah terlalu besar dan melebihi batas maksimal ({$maxLabel}). Silakan kompres atau pilih file yang lebih kecil.";
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 413);
+            }
+
+            $fallbackUrl = $request->is('admin/gallery*')
+                ? route('admin.gallery.index')
+                : url('/');
+
+            return redirect()->to(url()->previous() ?: $fallbackUrl)
+                ->with('error', $message);
         });
     })->create();

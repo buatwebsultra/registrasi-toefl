@@ -218,33 +218,58 @@
             </div>
 
             <div class="profile-section">
-                <div class="avatar-container">
-                    @php
-                        $photoFullPath = null;
-                        if ($participant->photo_path) {
-                            if (file_exists(storage_path('app/private/' . $participant->photo_path))) {
-                                $photoFullPath = storage_path('app/private/' . $participant->photo_path);
-                            } elseif (file_exists(storage_path('app/public/' . $participant->photo_path))) {
-                                $photoFullPath = storage_path('app/public/' . $participant->photo_path);
-                            }
+                @php
+                    $resolvePhotoPath = function (?string $relPath): ?string {
+                        if (!$relPath) return null;
+                        if (file_exists(storage_path('app/private/' . $relPath))) {
+                            return storage_path('app/private/' . $relPath);
                         }
-                    @endphp
+                        if (file_exists(storage_path('app/public/' . $relPath))) {
+                            return storage_path('app/public/' . $relPath);
+                        }
+                        return null;
+                    };
+                    $photoFullPath = $resolvePhotoPath($participant->photo_path);
+                    $photoLeftFullPath = $resolvePhotoPath($participant->photo_left_path);
+                    $photoRightFullPath = $resolvePhotoPath($participant->photo_right_path);
+                @endphp
+                <div class="avatar-container">
                     @if($photoFullPath)
-                        <img src="data:image/jpeg;base64,{{ base64_encode(file_get_contents($photoFullPath)) }}" alt="Profile">
+                        <img src="data:image/jpeg;base64,{{ base64_encode(file_get_contents($photoFullPath)) }}" alt="Foto Tampak Depan">
                     @else
                         <div
                             style="width:100%;height:100%;background:#e2e8f0;display:flex;align-items:center;justify-content:center;color:#64748b;font-weight:bold;border-radius:20px;">
                             NO PHOTO</div>
                     @endif
                 </div>
+                @if($photoLeftFullPath || $photoRightFullPath)
+                    <div style="display:flex;justify-content:center;gap:10px;margin-bottom:12px;">
+                        @if($photoLeftFullPath)
+                            <div style="text-align:center;">
+                                <img src="data:image/jpeg;base64,{{ base64_encode(file_get_contents($photoLeftFullPath)) }}"
+                                    alt="Samping Kiri"
+                                    style="width:54px;height:70px;object-fit:cover;border-radius:10px;border:2px solid #e2e8f0;display:block;">
+                                <span style="font-size:9px;color:#64748b;font-weight:600;">Samping Kiri</span>
+                            </div>
+                        @endif
+                        @if($photoRightFullPath)
+                            <div style="text-align:center;">
+                                <img src="data:image/jpeg;base64,{{ base64_encode(file_get_contents($photoRightFullPath)) }}"
+                                    alt="Samping Kanan"
+                                    style="width:54px;height:70px;object-fit:cover;border-radius:10px;border:2px solid #e2e8f0;display:block;">
+                                <span style="font-size:9px;color:#64748b;font-weight:600;">Samping Kanan</span>
+                            </div>
+                        @endif
+                    </div>
+                @endif
                 <h1 class="participant-name">{{ strtoupper($participant->name) }}</h1>
                 <p class="participant-nim">{{ $participant->nim }}</p>
             </div>
 
             <div class="details-section">
                 <div class="detail-item">
-                    <span class="detail-label">Program Studi</span>
-                    <span class="detail-value">{{ $participant->major }}</span>
+                    <span class="detail-label">{{ $participant->isGeneral() ? 'Instansi / Asal' : 'Program Studi' }}</span>
+                    <span class="detail-value">{{ $participant->isGeneral() ? ($participant->institution ?? $participant->major ?? 'Umum') : $participant->major }}</span>
                 </div>
                 <div class="detail-item">
                     <span class="detail-label">Tanggal Ujian</span>
@@ -265,7 +290,7 @@
                     <div class="seat-num">{{ $participant->effective_seat_number }}</div>
                     <div style="font-size: 10px; color: var(--primary-dark); font-weight: 600; margin-top: 5px;">
                         Kategori:
-                        {{ \Str::contains(strtolower($participant->academic_level), ['s2', 's3']) ? 'TOEFL-EQUIVALENT' : 'TOEFL-LIKE' }}
+                        {{ $participant->display_test_category }}
                     </div>
                 </div>
             </div>
@@ -540,8 +565,8 @@
         <div class="page">
             <div class="page-header">
                 @php
-                    $isGraduateTitle = \Str::contains(strtolower($participant->academic_level), ['s2', 's3', 'magister', 'doktor', 'master', 'doctor']);
-                    $cardTitle = $isGraduateTitle ? 'KARTU UJIAN TOEFL-EQUIVALENT' : 'KARTU UJIAN TOEFL-LIKE';
+                    $cardCategory = $participant->display_test_category;
+                    $cardTitle = 'KARTU UJIAN ' . strtoupper($cardCategory);
                 @endphp
                 <h1>{{ $cardTitle }}</h1>
                 <p>Universitas Halu Oleo - UPA Bahasa</p>
@@ -561,12 +586,29 @@
                         KARTU TES</div>
                 </div>
 
+                @php
+                    $resolvePdfPhotoPath = function (?string $relPath): ?string {
+                        if (!$relPath) return null;
+                        if (file_exists(storage_path('app/private/' . $relPath))) {
+                            return storage_path('app/private/' . $relPath);
+                        }
+                        if (file_exists(storage_path('app/public/' . $relPath))) {
+                            return storage_path('app/public/' . $relPath);
+                        }
+                        return null;
+                    };
+                    $photoFullPath = $resolvePdfPhotoPath($participant->photo_path);
+                    $photoLeftFullPath = $resolvePdfPhotoPath($participant->photo_left_path);
+                    $photoRightFullPath = $resolvePdfPhotoPath($participant->photo_right_path);
+                    $hasThreeAnglePhotos = !empty($photoLeftFullPath) || !empty($photoRightFullPath);
+                @endphp
+
                 <div class="row info-photo-row">
                     <div class="info-col">
                         <div class="info-section">
                             <table class="info-table">
                                 <tr>
-                                    <td class="info-label" colspan="4"
+                                    <td class="info-label" colspan="{{ $hasThreeAnglePhotos ? '3' : '4' }}"
                                         style="font-weight: bold; text-align: center; background: linear-gradient(135deg, #0ea5e9, #1e40af); color: white; padding: 8px; border-radius: 6px; letter-spacing: 1px;">
                                         INFORMASI PESERTA</td>
                                 </tr>
@@ -574,47 +616,43 @@
                                     <td class="info-label">Nama Lengkap</td>
                                     <td class="info-colon">:</td>
                                     <td class="info-value">{{ $participant->name }}</td>
-                                    <td class="info-photo" rowspan="7"
-                                        style="vertical-align: top; text-align: center; padding: 0; padding-left: 10px;">
-                                        <div class="photo-container">
-                                            @php
-                                                $photoFullPath = null;
-                                                if ($participant->photo_path) {
-                                                    if (file_exists(storage_path('app/private/' . $participant->photo_path))) {
-                                                        $photoFullPath = storage_path('app/private/' . $participant->photo_path);
-                                                    } elseif (file_exists(storage_path('app/public/' . $participant->photo_path))) {
-                                                        $photoFullPath = storage_path('app/public/' . $participant->photo_path);
-                                                    }
-                                                }
-                                            @endphp
-
-                                            @if($photoFullPath)
-                                                <img src="data:image/jpeg;base64,{{ base64_encode(file_get_contents($photoFullPath)) }}"
-                                                    alt="Photo Peserta" style="width: 100%; height: 100%; object-fit: cover;" />
-                                            @else
-                                                <div
-                                                    style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: #64748b; font-size: 8px; text-align: center; padding: 5px; background: linear-gradient(135deg, #f1f5f9, #e2e8f0);">
-                                                    PAS PHOTO<br>PESERTA</div>
-                                            @endif
-                                        </div>
-                                    </td>
+                                    @if(!$hasThreeAnglePhotos)
+                                        <td class="info-photo" rowspan="7"
+                                            style="vertical-align: top; text-align: center; padding: 0; padding-left: 10px;">
+                                            <div class="photo-container">
+                                                @if($photoFullPath)
+                                                    <img src="data:image/jpeg;base64,{{ base64_encode(file_get_contents($photoFullPath)) }}"
+                                                        alt="Photo Peserta" style="width: 100%; height: 100%; object-fit: cover;" />
+                                                @else
+                                                    <div
+                                                        style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: #64748b; font-size: 8px; text-align: center; padding: 5px; background: linear-gradient(135deg, #f1f5f9, #e2e8f0);">
+                                                        PAS PHOTO<br>PESERTA</div>
+                                                @endif
+                                            </div>
+                                        </td>
+                                    @endif
                                 </tr>
                                 <tr>
-                                    <td class="info-label">Nomor Induk Mahasiswa</td>
+                                    <td class="info-label">{{ $participant->isGeneral() ? 'NIK / No. Identitas' : 'Nomor Induk Mahasiswa' }}</td>
                                     <td class="info-colon">:</td>
                                     <td class="info-value">{{ $participant->nim }}</td>
                                 </tr>
                                 <tr>
-                                    <td class="info-label">Program Studi</td>
+                                    <td class="info-label">{{ $participant->isGeneral() ? 'Instansi / Asal' : 'Program Studi' }}</td>
                                     <td class="info-colon">:</td>
                                     <td class="info-value">
-                                        {{ $participant->academic_level_display ?? ($participant->major) }} -
-                                        {{ $participant->major }}</td>
+                                        @if($participant->isGeneral())
+                                            {{ $participant->institution ?? $participant->major ?? 'Umum' }}
+                                        @else
+                                            {{ $participant->academic_level_display ?? ($participant->major) }} -
+                                            {{ $participant->major }}
+                                        @endif
+                                    </td>
                                 </tr>
                                 <tr>
-                                    <td class="info-label">Fakultas</td>
+                                    <td class="info-label">{{ $participant->isGeneral() ? 'Kategori Peserta' : 'Fakultas' }}</td>
                                     <td class="info-colon">:</td>
-                                    <td class="info-value">{{ $participant->faculty }}</td>
+                                    <td class="info-value">{{ $participant->isGeneral() ? 'Peserta Umum' : $participant->faculty }}</td>
                                 </tr>
                                 <tr>
                                     <td class="info-label">Jenis Kelamin</td>
@@ -634,6 +672,45 @@
                                     <td class="info-value">{{ $participant->phone }}</td>
                                 </tr>
                             </table>
+
+                            @if($hasThreeAnglePhotos)
+                                <table style="width: 100%; border-collapse: collapse; margin-top: 6px; border-top: 1px solid #e2e8f0; padding-top: 6px;">
+                                    <tr>
+                                        <td colspan="3" style="text-align: center; font-size: 9px; font-weight: bold; color: #1e40af; padding: 4px 0 4px 0; letter-spacing: 0.5px;">
+                                            PAS FOTO SELFIE VERIFIKASI PESERTA (3 SUDUT)
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="width: 33.33%; text-align: center; vertical-align: top; padding: 2px 4px;">
+                                            <div style="width: 78px; height: 102px; margin: 0 auto; border: 1.5px solid #cbd5e1; border-radius: 4px; overflow: hidden; background: #f8fafc;">
+                                                @if($photoLeftFullPath)
+                                                    <img src="data:image/jpeg;base64,{{ base64_encode(file_get_contents($photoLeftFullPath)) }}"
+                                                        alt="Samping Kiri" style="width: 100%; height: 100%; object-fit: cover;" />
+                                                @endif
+                                            </div>
+                                            <div style="font-size: 8px; font-weight: bold; color: #334155; margin-top: 2px;">SAMPING KIRI</div>
+                                        </td>
+                                        <td style="width: 33.33%; text-align: center; vertical-align: top; padding: 2px 4px;">
+                                            <div style="width: 78px; height: 102px; margin: 0 auto; border: 2px solid #1d4ed8; border-radius: 4px; overflow: hidden; background: #f8fafc;">
+                                                @if($photoFullPath)
+                                                    <img src="data:image/jpeg;base64,{{ base64_encode(file_get_contents($photoFullPath)) }}"
+                                                        alt="Muka Depan" style="width: 100%; height: 100%; object-fit: cover;" />
+                                                @endif
+                                            </div>
+                                            <div style="font-size: 8px; font-weight: bold; color: #1d4ed8; margin-top: 2px;">MUKA DEPAN</div>
+                                        </td>
+                                        <td style="width: 33.33%; text-align: center; vertical-align: top; padding: 2px 4px;">
+                                            <div style="width: 78px; height: 102px; margin: 0 auto; border: 1.5px solid #cbd5e1; border-radius: 4px; overflow: hidden; background: #f8fafc;">
+                                                @if($photoRightFullPath)
+                                                    <img src="data:image/jpeg;base64,{{ base64_encode(file_get_contents($photoRightFullPath)) }}"
+                                                        alt="Samping Kanan" style="width: 100%; height: 100%; object-fit: cover;" />
+                                                @endif
+                                            </div>
+                                            <div style="font-size: 8px; font-weight: bold; color: #334155; margin-top: 2px;">SAMPING KANAN</div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -648,7 +725,7 @@
                                 <div style="font-size: 32px; font-weight: 800; color: #0284c7; margin: 5px 0;">
                                     {{ $participant->effective_seat_number }}</div>
                                 <div style="font-size: 12px; color: #0369a1; font-weight: bold;">Kategori:
-                                    {{ $isGraduateTitle ? 'TOEFL-EQUIVALENT' : 'TOEFL-LIKE' }}</div>
+                                    {{ $cardCategory }}</div>
                             </div>
                         </td>
                         <td style="width: 50%; vertical-align: top; padding: 0;">

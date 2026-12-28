@@ -29,8 +29,9 @@
             right: 0;
             width: 300px;
             height: 100%;
-            background: url('https://www.transparenttextures.com/patterns/cubes.png');
-            opacity: 0.05;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+            background-size: 18px 18px;
+            opacity: 0.45;
             pointer-events: none;
         }
 
@@ -242,11 +243,11 @@
         }
     </style>
 
-    <div class="py-4 px-4 px-lg-5">
+    <div class="py-3 py-md-4 px-2 px-md-3 px-lg-4">
         <!-- Premium Header -->
-        <div class="dashboard-header">
+        <div class="dashboard-header p-4 p-md-5">
             <div class="row align-items-center">
-                <div class="col-lg-auto mb-4 mb-lg-0 text-center">
+                <div class="col-lg-auto mb-3 mb-lg-0 text-center">
                     <div class="avatar-wrapper mx-auto">
                         @if(Auth::user()->photo_url)
                             <img src="{{ Auth::user()->photo_url }}" alt="Profile Photo" class="avatar-img shadow-sm">
@@ -257,48 +258,37 @@
                         @endif
                     </div>
                 </div>
-                <div class="col-lg">
-                    <h1 class="display-5 fw-bold mb-2">Selamat Datang, {{ Auth::user()->name }}</h1>
-                    <p class="lead opacity-75 mb-4">Kelola jadwal dan pendaftaran tes TOEFL dari dashboard terintegrasi
-                        Anda.</p>
-                    <div class="d-flex flex-wrap gap-2">
+                <div class="col-lg text-center text-lg-start">
+                    <h1 class="h2 fw-bold mb-2">Selamat Datang, {{ Auth::user()->name }}</h1>
+                    <p class="opacity-75 mb-3">Kelola jadwal dan pendaftaran tes TOEFL dari dashboard terintegrasi Anda.</p>
+                    <div class="d-flex flex-wrap justify-content-center justify-content-lg-start gap-2">
                         <span class="admin-role-badge">
                             <i class="fas fa-user-shield me-2"></i>
                             {{ Auth::user()->role === 'superadmin' ? 'Super Admin' : (Auth::user()->role === 'admin' ? 'Admin' : 'Operator') }}
                         </span>
                         <span class="admin-role-badge">
-                            <i class="fas fa-calendar-check me-2"></i> {{ date('l, d F Y') }}
+                            <i class="fas fa-calendar-check me-2"></i> {{ \Carbon\Carbon::now()->locale('id')->translatedFormat('l, d F Y') }}
                         </span>
                     </div>
                 </div>
-                <div class="col-lg-4 text-center text-lg-end mt-4 mt-lg-0">
-                    <div class="btn-group shadow-sm">
-                        @if(Auth::user()->isSuperAdmin())
+                @if(Auth::user()->isSuperAdmin())
+                    <div class="col-lg-auto mt-4 mt-lg-0">
+                        <div class="d-flex flex-wrap justify-content-center justify-content-lg-end gap-2">
                             <a href="{{ route('admin.users.index') }}"
-                                class="btn btn-light px-4 py-2 border-end border-light-subtle">
-                                <i class="fas fa-users-cog me-2"></i> Manajemen
+                                class="btn btn-light btn-sm px-3 py-2 rounded-pill fw-semibold shadow-sm">
+                                <i class="fas fa-users-cog me-1"></i>Manajemen
                             </a>
                             <a href="{{ route('admin.logs.index') }}"
-                                class="btn btn-light px-4 py-2 border-end border-light-subtle">
-                                <i class="fas fa-history me-2"></i> History
+                                class="btn btn-light btn-sm px-3 py-2 rounded-pill fw-semibold shadow-sm">
+                                <i class="fas fa-history me-1"></i>Riwayat
                             </a>
                             <a href="{{ route('admin.schedules.sync-capacity') }}"
-                                class="btn btn-light px-4 py-2 border-end border-light-subtle btn-sync-capacity">
-                                <i class="fas fa-sync-alt me-2"></i> Sync
+                                class="btn btn-light btn-sm px-3 py-2 rounded-pill fw-semibold shadow-sm btn-sync-capacity">
+                                <i class="fas fa-sync-alt me-1"></i>Sync
                             </a>
-                        @endif
-                        <a href="{{ route('admin.profile') }}"
-                            class="btn btn-light px-4 py-2 border-end border-light-subtle">
-                            <i class="fas fa-user-circle me-2"></i> Profil
-                        </a>
-                        <a href="#" id="btn-logout-dashboard" class="btn btn-light px-4 py-2 text-danger">
-                            <i class="fas fa-sign-out-alt me-2"></i> Keluar
-                        </a>
+                        </div>
                     </div>
-                    <form id="logout-form" action="{{ route('admin.logout') }}" method="POST" class="d-none">
-                        @csrf
-                    </form>
-                </div>
+                @endif
             </div>
         </div>
 
@@ -414,7 +404,12 @@
                                                 <div class="small text-muted">{{ $result->nim }}</div>
                                             </td>
                                             <td>
-                                                <div class="small">{{ $result->studyProgram->name ?? '-' }}</div>
+                                                @if($result->isGeneral())
+                                                    <span class="badge bg-info text-dark rounded-pill">Peserta Umum</span>
+                                                    <div class="small text-muted">{{ $result->institution ?? $result->major ?? 'Umum' }}</div>
+                                                @else
+                                                    <div class="small">{{ optional($result->studyProgram)->name ?? ($result->major ?? '-') }}</div>
+                                                @endif
                                             </td>
                                             <td>
                                                 @if($result->schedule)
@@ -422,6 +417,8 @@
                                                     <div class="small text-muted"><i
                                                             class="far fa-clock me-1"></i>{{ $result->schedule->time ? \Carbon\Carbon::parse($result->schedule->time)->format('H:i') : '08:00' }}
                                                         - {{ $result->schedule->room }}</div>
+                                                @elseif($result->status === 'registered')
+                                                    <span class="text-muted small">Belum daftar tes</span>
                                                 @else
                                                     <span class="text-danger small">Jadwal tidak ditemukan</span>
                                                 @endif
@@ -431,6 +428,8 @@
                                                     <span class="status-badge bg-metric-emerald">Terkonfirmasi</span>
                                                 @elseif($result->status === 'pending')
                                                     <span class="status-badge bg-metric-amber">Menunggu</span>
+                                                @elseif($result->status === 'registered')
+                                                    <span class="status-badge bg-metric-blue">Akun Terdaftar</span>
                                                 @else
                                                     <span class="status-badge bg-metric-rose">{{ strtoupper($result->status) }}</span>
                                                 @endif
@@ -496,8 +495,8 @@
                                     <select class="form-control-premium w-100" name="room" required>
                                         <option value="" selected disabled>Pilih Ruangan</option>
                                         @for($i = 1; $i <= 10; $i++)
-                                            <option value="UPT-{{ str_pad($i, 2, '0', STR_PAD_LEFT) }}">
-                                                UPT-{{ str_pad($i, 2, '0', STR_PAD_LEFT) }}</option>
+                                            <option value="UPA-{{ str_pad($i, 2, '0', STR_PAD_LEFT) }}">
+                                                UPA-{{ str_pad($i, 2, '0', STR_PAD_LEFT) }}</option>
                                         @endfor
                                     </select>
                                 </div>
@@ -523,25 +522,31 @@
                     <div class="card-body p-4">
                         <div class="d-grid gap-3">
                             <a href="{{ route('admin.faculties.index') }}"
-                                class="btn btn-outline-light text-dark border p-3 d-flex align-items-center justify-content-between rounded-3 transition-all hover:bg-light">
+                                class="btn btn-master-link text-dark border p-3 d-flex align-items-center justify-content-between rounded-3">
                                 <span class="fw-bold"><i class="fas fa-university me-3 text-primary"></i>Kelola
                                     Fakultas</span>
                                 <i class="fas fa-chevron-right small opacity-50"></i>
                             </a>
                             <a href="{{ route('admin.study-programs.index') }}"
-                                class="btn btn-outline-light text-dark border p-3 d-flex align-items-center justify-content-between rounded-3 transition-all hover:bg-light">
+                                class="btn btn-master-link text-dark border p-3 d-flex align-items-center justify-content-between rounded-3">
                                 <span class="fw-bold"><i class="fas fa-book me-3 text-info"></i>Kelola Program Studi</span>
                                 <i class="fas fa-chevron-right small opacity-50"></i>
                             </a>
                             <a href="{{ route('admin.gallery.index') }}"
-                                class="btn btn-outline-light text-dark border p-3 d-flex align-items-center justify-content-between rounded-3 transition-all hover:bg-light">
+                                class="btn btn-master-link text-dark border p-3 d-flex align-items-center justify-content-between rounded-3">
                                 <span class="fw-bold"><i class="fas fa-images me-3 text-warning"></i>Kelola Galeri
                                     (Slider)</span>
                                 <i class="fas fa-chevron-right small opacity-50"></i>
                             </a>
+                            <a href="{{ route('admin.faqs.index') }}"
+                                class="btn btn-master-link text-dark border p-3 d-flex align-items-center justify-content-between rounded-3">
+                                <span class="fw-bold"><i class="fas fa-question-circle me-3 text-primary"></i>Kelola
+                                    FAQ</span>
+                                <i class="fas fa-chevron-right small opacity-50"></i>
+                            </a>
                             @if(Auth::user()->isAdmin())
                             <a href="{{ route('admin.settings.certificate') }}"
-                                class="btn btn-outline-light text-dark border p-3 d-flex align-items-center justify-content-between rounded-3 transition-all hover:bg-light">
+                                class="btn btn-master-link text-dark border p-3 d-flex align-items-center justify-content-between rounded-3">
                                 <span class="fw-bold"><i class="fas fa-file-signature me-3 text-success"></i>TTD & Stempel Sertifikat</span>
                                 <i class="fas fa-chevron-right small opacity-50"></i>
                             </a>
@@ -554,13 +559,17 @@
             <!-- Main Schedule Table -->
             <div class="col-lg-8">
                 <div class="premium-card">
-                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <h5 class="mb-0"><i class="fas fa-calendar-alt me-2 text-primary"></i>Jadwal Aktif</h5>
                         <div class="d-flex gap-2">
-                            <form action="{{ route('admin.dashboard') }}" method="GET" class="d-flex gap-2">
+                            <form action="{{ route('admin.dashboard') }}" method="GET" class="d-flex flex-wrap gap-2">
                                 <input type="date" name="search_date" class="form-control form-control-sm border-radius-lg"
-                                    value="{{ $searchDate }}">
+                                    value="{{ $searchDate }}" aria-label="Filter tanggal jadwal">
                                 <button type="submit" class="btn btn-sm btn-primary rounded-3 px-3">Filter</button>
+                                @if(!empty($searchDate))
+                                    <a href="{{ route('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary rounded-3 px-3"
+                                        title="Reset filter tanggal">Reset</a>
+                                @endif
                             </form>
                         </div>
                     </div>
@@ -641,9 +650,10 @@
                                 @empty
                                     <tr>
                                         <td colspan="5" class="text-center py-5">
-                                            <img src="https://cdni.iconscout.com/illustration/premium/thumb/no-data-found-8867280-7223938.png"
-                                                alt="No data" class="w-150px opacity-50">
-                                            <p class="text-muted mt-3">Tidak ada jadwal ditemukan</p>
+                                            <div class="text-muted">
+                                                <i class="fas fa-calendar-times fa-3x opacity-25 mb-3"></i>
+                                                <p class="mb-0">Tidak ada jadwal ditemukan</p>
+                                            </div>
                                         </td>
                                     </tr>
                                 @endforelse
@@ -728,12 +738,20 @@
                             <div class="mb-3">
                                 <label class="form-label fw-bold small text-muted text-uppercase">Ruangan</label>
                                 <select class="form-control-premium w-100" name="room" required>
-                                    @for($i = 1; $i <= 10; $i++)
-                                        @php $roomValue = 'UPT-' . str_pad($i, 2, '0', STR_PAD_LEFT); @endphp
+                                    @php
+                                        $upaRooms = [];
+                                        for ($i = 1; $i <= 10; $i++) {
+                                            $upaRooms[] = 'UPA-' . str_pad($i, 2, '0', STR_PAD_LEFT);
+                                        }
+                                    @endphp
+                                    @if($schedule->room && !in_array($schedule->room, $upaRooms, true))
+                                        <option value="{{ $schedule->room }}" selected>{{ $schedule->room }} (Lama)</option>
+                                    @endif
+                                    @foreach($upaRooms as $roomValue)
                                         <option value="{{ $roomValue }}" {{ $schedule->room == $roomValue ? 'selected' : '' }}>
                                             {{ $roomValue }}
                                         </option>
-                                    @endfor
+                                    @endforeach
                                 </select>
                             </div>
                             <div class="row g-3 mb-3">
@@ -776,15 +794,6 @@
                     confirmDelete(scheduleId, roomName);
                 });
             });
-
-            // Logout button handler (CSP compliant)
-            const logoutBtn = document.getElementById('btn-logout-dashboard');
-            if (logoutBtn) {
-                logoutBtn.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    document.getElementById('logout-form').submit();
-                });
-            }
 
             // Sync Capacity button handler
             const syncBtn = document.querySelector('.btn-sync-capacity');

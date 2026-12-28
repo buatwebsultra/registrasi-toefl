@@ -23,20 +23,6 @@
                         Halaman Utama
                     </a>
                 </div>
-
-                <div class="mt-5 p-4 bg-light rounded-4 text-start">
-                    <h6 class="fw-bold mb-3"><i class="fas fa-compass me-2"></i>Bantuan Navigasi:</h6>
-                    <div class="list-group list-group-flush bg-transparent">
-                        <a href="{{ route('participant.login') }}"
-                            class="list-group-item list-group-item-action bg-transparent border-0 px-0 py-1 text-primary">
-                            <i class="fas fa-user me-2"></i>Login Peserta
-                        </a>
-                        <a href="{{ route('admin.login.form') }}"
-                            class="list-group-item list-group-item-action bg-transparent border-0 px-0 py-1 text-primary">
-                            <i class="fas fa-user-shield me-2"></i>Login Admin
-                        </a>
-                    </div>
-                </div>
             </div>
         </div>
     </div>

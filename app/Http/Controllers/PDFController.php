@@ -29,6 +29,10 @@ class PDFController extends Controller
             abort(403, 'Anda tidak memiliki akses ke kartu peserta dari Program Studi lain.');
         }
 
+        if (!$participant->schedule_id) {
+            abort(403, 'Kartu ujian belum tersedia karena peserta belum mendaftar jadwal tes.');
+        }
+
         // Restrict access if participant has failed
         if ($participant->test_score !== null && !$participant->passed && !$isOperator) {
             abort(403, 'Kartu ujian tidak tersedia untuk peserta yang tidak lulus.');
@@ -56,6 +60,10 @@ class PDFController extends Controller
         // SECURITY: If user is prodi, they can only access card for their own study program
         if (auth()->user() && auth()->user()->isProdi() && $participant->study_program_id !== auth()->user()->study_program_id) {
             abort(403, 'Anda tidak memiliki akses ke kartu peserta dari Program Studi lain.');
+        }
+
+        if (!$participant->schedule_id) {
+            abort(403, 'Kartu ujian belum tersedia karena peserta belum mendaftar jadwal tes.');
         }
 
         // Restrict access if participant has failed
@@ -201,6 +209,13 @@ class PDFController extends Controller
         // Staff can generate regardless of pass status or validation status.
         if ($isParticipant && (!$participant->passed || !$participant->is_score_validated)) {
             abort(403, 'Certificate only available for participants who have passed the test and have validated scores');
+        }
+
+        // Ensure verification_token always exists before generating QR verification URL
+        if (empty($participant->verification_token)) {
+            $participant->forceFill([
+                'verification_token' => (string) \Illuminate\Support\Str::uuid(),
+            ])->saveQuietly();
         }
 
         // Generate verification URL for the certificate

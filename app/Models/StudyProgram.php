@@ -12,9 +12,22 @@ class StudyProgram extends Model
     protected $fillable = [
         'name',
         'level',
+        'nim_prefix',
         'passing_grade',
         'faculty_id',
     ];
+
+    public function getNimPrefixListAttribute(): array
+    {
+        if (empty($this->nim_prefix)) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map(
+            fn ($item) => strtoupper(trim($item)),
+            explode(',', (string) $this->nim_prefix)
+        )));
+    }
 
     public function faculty()
     {

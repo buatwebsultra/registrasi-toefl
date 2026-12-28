@@ -37,19 +37,7 @@
 
     <div class="row">
         <div class="col-md-12">
-            @if(session('success'))
-                <div class="alert alert-success">
-                    {{ session('success') }}
-                </div>
-            @endif
-
-            @if(session('error'))
-                <div class="alert alert-danger">
-                    {{ session('error') }}
-                </div>
-            @endif
-
-            <div class="card">
+            <div class="card border-0 shadow-sm rounded-4">
                 <div class="card-body">
                     <div class="table-responsive">
                         <table class="table table-striped table-hover">

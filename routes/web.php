@@ -28,8 +28,9 @@ Route::get('/', function () {
         ->get();
 
     $galleryItems = \App\Models\GalleryItem::where('is_active', true)->latest()->get();
+    $faqItems = \App\Models\Faq::active()->get();
 
-    return view('welcome', compact('latestSchedules', 'galleryItems'));
+    return view('welcome', compact('latestSchedules', 'galleryItems', 'faqItems'));
 })->name('home');
 
 // Participant routes
@@ -37,6 +38,9 @@ Route::middleware(['participant'])->prefix('participant')->group(function () {
     // Registration routes are NOW PUBLIC (moved below)
 
     Route::get('/dashboard/{id}', [ParticipantController::class, 'showDashboard'])->name('participant.dashboard');
+
+    Route::get('/test-register/{id}', [ParticipantController::class, 'showTestRegistrationForm'])->name('participant.test.register.form');
+    Route::post('/test-register/{id}', [ParticipantController::class, 'processTestRegistration'])->name('participant.test.register')->middleware('throttle:10,1');
 
     Route::get('/card/preview/{id}', [PDFController::class, 'showTestCardPreview'])->name('participant.card.preview');
     Route::get('/card/download/{id}', [PDFController::class, 'generateTestCard'])->name('participant.card.download');
@@ -130,8 +134,17 @@ Route::middleware(['operator'])->prefix('admin')->group(function () {
         'update' => 'admin.gallery.update',
         'destroy' => 'admin.gallery.destroy',
     ])->except(['create', 'edit', 'show']);
+
+    // FAQ Routes (Admin, Super Admin, & Operator)
+    Route::resource('faqs', \App\Http\Controllers\Admin\FaqController::class)->names([
+        'index' => 'admin.faqs.index',
+        'store' => 'admin.faqs.store',
+        'update' => 'admin.faqs.update',
+        'destroy' => 'admin.faqs.destroy',
+    ])->except(['create', 'edit', 'show']);
     Route::put('/participant/{id}/confirm', [AdminController::class, 'confirmParticipant'])->name('admin.participant.confirm');
     Route::put('/participant/{id}/reject', [AdminController::class, 'rejectParticipant'])->name('admin.participant.reject');
+    Route::put('/participant/{id}/verify-course', [AdminController::class, 'verifyCourseHistory'])->name('admin.participant.verify-course');
 
     // Attendance and Reschedule routes
     Route::put('/participant/{id}/attendance', [AdminController::class, 'updateAttendance'])->name('admin.participant.attendance.update');
@@ -146,6 +159,9 @@ Route::middleware(['operator'])->prefix('admin')->group(function () {
 
         Route::get('/logs', [AdminController::class, 'activityLogs'])->name('admin.logs.index');
         Route::post('/logs/download', [AdminController::class, 'downloadLogs'])->name('admin.logs.download');
+        Route::post('/logs/prune', [AdminController::class, 'pruneActivityLogs'])->name('admin.logs.prune');
+        Route::get('/logs/archives/{filename}', [AdminController::class, 'downloadLogArchive'])->name('admin.logs.archives.download');
+        Route::delete('/logs/archives/{filename}', [AdminController::class, 'deleteLogArchive'])->name('admin.logs.archives.delete');
         Route::get('/schedules/sync-capacity', [AdminController::class, 'syncScheduleCapacities'])->name('admin.schedules.sync-capacity');
 
         // Certificate & Signer Settings

@@ -57,6 +57,16 @@
                     </div>
 
                     <div class="mb-3">
+                        <label for="nim_prefix" class="form-label">Kode Awalan NIM (Opsional)</label>
+                        <input type="text" class="form-control text-uppercase" id="nim_prefix" name="nim_prefix"
+                            value="{{ old('nim_prefix') }}" maxlength="50" placeholder="Contoh: B1B1 atau E1C1,P3C1">
+                        <small class="text-muted">Pisahkan dengan koma jika prodi memiliki lebih dari satu awalan NIM. Digunakan untuk validasi otomatis saat peserta mendaftar.</small>
+                        @error('nim_prefix')
+                            <div class="text-danger mt-1">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="mb-3">
                         <label for="passing_grade" class="form-label">Ambang Batas (Passing Grade) <span class="text-danger">*</span></label>
                         <input type="number" class="form-control" id="passing_grade" name="passing_grade" value="{{ old('passing_grade', 400) }}" min="0" max="677" required>
                         <small class="text-muted">Nilai minimal untuk dinyatakan Lulus (0-677). Default: 400.</small>

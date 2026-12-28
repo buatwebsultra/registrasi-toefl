@@ -242,17 +242,23 @@
         <div class="banner-content">
             <div class="row align-items-center g-4">
                 <!-- Left Column: Greeting and ID -->
-                <div class="col-md-5 text-center text-md-start">
-                    <div class="status-badge-floating mb-3">
-                        <i class="fas fa-id-card"></i>
-                        <span>ID: {{ $participant->nim }}</span>
+                <div class="col-md-9 text-center text-md-start">
+                    <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-2 mb-3">
+                        <div class="status-badge-floating">
+                            <i class="fas fa-id-card"></i>
+                            <span>{{ $participant->identity_label }}: {{ $participant->nim }}</span>
+                        </div>
+                        <div class="status-badge-floating">
+                            <i class="fas {{ $participant->isGeneral() ? 'fa-user-tie' : 'fa-user-graduate' }}"></i>
+                            <span>{{ $participant->participant_type_label }}</span>
+                        </div>
                     </div>
                     <h1 class="display-5 fw-bold mb-2">Halo, {{ $participant->name }}!</h1>
                     <p class="lead mb-0 opacity-75">Selamat datang di portal TOEFL Anda.</p>
                 </div>
 
-                <!-- Middle Column: Photo -->
-                <div class="col-md-2 d-flex justify-content-center">
+                <!-- Right Column: Photo -->
+                <div class="col-md-3 d-flex justify-content-center justify-content-md-end">
                     <div class="dashboard-photo-container">
                         @if($participant->photo_path && (\Storage::disk('private')->exists($participant->photo_path) || \Storage::disk('public')->exists($participant->photo_path)))
                             <img src="{{ route('participant.file.download', ['id' => $participant->id, 'type' => 'photo']) }}"
@@ -264,44 +270,40 @@
                         @endif
                     </div>
                 </div>
-
-                <!-- Right Column: Logout -->
-                <div class="col-md-5 d-flex justify-content-center justify-content-md-end">
-                    <div class="d-flex gap-2">
-                        <a href="#" id="logout-link" class="btn btn-light btn-premium text-danger">
-                            <i class="fas fa-sign-out-alt me-2"></i>Keluar
-                        </a>
-                        <form id="logout-form" action="{{ route('participant.logout') }}" method="POST" class="d-none">
-                            @csrf
-                        </form>
-                    </div>
-                </div>
             </div>
         </div>
     </div>
 
     <script nonce="{{ $csp_nonce ?? '' }}">
         document.addEventListener('DOMContentLoaded', function () {
-            // Logout handler
-            const logoutLink = document.getElementById('logout-link');
-            if (logoutLink) {
-                logoutLink.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    document.getElementById('logout-form').submit();
+            // Copy credentials handler
+            document.querySelectorAll('.btn-copy-cred').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const targetEl = document.getElementById(this.dataset.copyTarget);
+                    if (!targetEl) return;
+                    navigator.clipboard.writeText(targetEl.textContent.trim()).then(() => {
+                        const origHtml = this.innerHTML;
+                        this.innerHTML = '<i class="fas fa-check"></i>';
+                        this.classList.replace('btn-outline-primary', 'btn-success');
+                        setTimeout(() => {
+                            this.innerHTML = origHtml;
+                            this.classList.replace('btn-success', 'btn-outline-primary');
+                        }, 1500);
+                    });
                 });
-            }
+            });
         });
     </script>
 
     <!-- Show success message with account details -->
-    @if(session('success') || session('account_details'))
-        <div class="alert alert-success premium-card border-0 p-4 mb-4 animate__animated animate__fadeInDown" role="alert">
+    @if(session('account_details'))
+        <div class="alert alert-success alert-dismissible fade show premium-card border-0 p-4 mb-4 animate__animated animate__fadeInDown" role="alert">
             <div class="d-flex align-items-center mb-3">
                 <div class="bg-success bg-opacity-10 p-3 rounded-circle me-3">
                     <i class="fas fa-check-circle text-success fs-3"></i>
                 </div>
                 <div>
-                    <h4 class="alert-heading fw-bold mb-0 text-success">🎉 Pendaftaran Berhasil!</h4>
+                    <h4 class="alert-heading fw-bold mb-0 text-success">Pendaftaran Berhasil!</h4>
                 </div>
             </div>
 
@@ -309,53 +311,70 @@
                 <p class="mb-3">{{ session('success') }}</p>
             @endif
 
-            @if(session('account_details'))
-                <div class="bg-light p-4 rounded-3 mb-3 border border-dashed border-success">
-                    <h6 class="fw-bold text-dark mb-3"><i class="fas fa-key me-2"></i>Informasi Akun Anda:</h6>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <div class="d-flex align-items-center">
+            <div class="bg-light p-4 rounded-3 mb-3 border border-dashed border-success">
+                <h6 class="fw-bold text-dark mb-3"><i class="fas fa-key me-2"></i>Simpan Informasi Akun Anda:</h6>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center justify-content-between bg-white border rounded-3 px-3 py-2">
+                            <div>
                                 <span class="text-muted me-2 small">Username:</span>
-                                <code class="fs-6 fw-bold text-primary">{{ session('account_details')['username'] }}</code>
+                                <code class="fs-6 fw-bold text-primary" id="newAccountUsername">{{ session('account_details')['username'] }}</code>
                             </div>
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill btn-copy-cred"
+                                data-copy-target="newAccountUsername" title="Salin Username">
+                                <i class="fas fa-copy"></i>
+                            </button>
                         </div>
-                        <div class="col-md-6">
-                            <div class="d-flex align-items-center">
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center justify-content-between bg-white border rounded-3 px-3 py-2">
+                            <div>
                                 <span class="text-muted me-2 small">Password:</span>
-                                <code class="fs-6 fw-bold text-primary">{{ session('account_details')['password'] }}</code>
+                                <code class="fs-6 fw-bold text-primary" id="newAccountPassword">{{ session('account_details')['password'] }}</code>
                             </div>
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill btn-copy-cred"
+                                data-copy-target="newAccountPassword" title="Salin Password">
+                                <i class="fas fa-copy"></i>
+                            </button>
                         </div>
                     </div>
                 </div>
-                <p class="mb-0 small text-muted"><strong>Pesan:</strong> {{ session('account_details')['message'] }}</p>
-            @endif
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"
-                style="top: 1.5rem; right: 1.5rem;"></button>
+            </div>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <p class="mb-0 small text-muted"><strong>Catatan:</strong> {{ session('account_details')['message'] }}</p>
+                @if($participant->isAccountOnly())
+                    <a href="{{ route('participant.test.register.form', $participant->id) }}"
+                        class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm">
+                        Lanjut Daftar Tes Sekarang <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                @endif
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
         </div>
     @endif
 
-    <ul class="nav nav-pills nav-tabs-premium" id="dashboardTabs" role="tablist">
+    <ul class="nav nav-pills nav-tabs-premium flex-wrap" id="dashboardTabs" role="tablist">
         <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="participant-detail-tab" data-bs-toggle="tab"
-                data-bs-target="#participant-detail" type="button" role="tab">
-                <i class="fas fa-user-circle me-2"></i>Data Pribadi
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="registration-tab" data-bs-toggle="tab" data-bs-target="#registration" type="button"
-                role="tab">
+            <button class="nav-link active" id="registration-tab" data-bs-toggle="tab" data-bs-target="#registration" type="button"
+                role="tab" aria-selected="true">
                 <i class="fas fa-file-invoice me-2"></i>Status Pendaftaran
             </button>
         </li>
         <li class="nav-item" role="presentation">
+            <button class="nav-link" id="participant-detail-tab" data-bs-toggle="tab"
+                data-bs-target="#participant-detail" type="button" role="tab" aria-selected="false">
+                <i class="fas fa-user-circle me-2"></i>Data Pribadi
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
             <button class="nav-link" id="test-history-tab" data-bs-toggle="tab" data-bs-target="#test-history" type="button"
-                role="tab">
+                role="tab" aria-selected="false">
                 <i class="fas fa-history me-2"></i>Riwayat Tes
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="documents-tab" data-bs-toggle="tab" data-bs-target="#documents" type="button"
-                role="tab">
+                role="tab" aria-selected="false">
                 <i class="fas fa-folder-open me-2"></i>Berkas Dokumen
             </button>
         </li>
@@ -363,31 +382,75 @@
 
     <div class="tab-content" id="dashboardTabContent">
 
-        <!-- Participant Detail Tab (Now First & Active) -->
-        <div class="tab-pane fade show active" id="participant-detail" role="tabpanel"
+        <!-- Participant Detail Tab -->
+        <div class="tab-pane fade" id="participant-detail" role="tabpanel"
             aria-labelledby="participant-detail-tab">
             @include('participant.partials.detail_tab')
         </div>
 
-        <!-- Registration Information Tab -->
-        <div class="tab-pane fade" id="registration" role="tabpanel" aria-labelledby="registration-tab">
+        <!-- Registration Information Tab (Now First & Active) -->
+        <div class="tab-pane fade show active" id="registration" role="tabpanel" aria-labelledby="registration-tab">
             <div class="row g-4">
                 <div class="col-lg-12">
                     <div class="card premium-card border-0">
-                        <div class="card-header d-flex justify-content-between align-items-center">
-                            <h5 class="mb-0 fw-bold text-primary"><i class="fas fa-info-circle me-2"></i>Status & Detail
+                        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <h5 class="mb-0 fw-bold text-primary"><i class="fas fa-info-circle me-2"></i>Status &amp; Detail
                                 Registrasi</h5>
                             @php
-                                $statusClass = $participant->status === 'confirmed' ? 'success' : ($participant->status === 'pending' ? 'warning' : 'danger');
-                                $statusLabel = $participant->status === 'confirmed' ? 'Diverifikasi' : ($participant->status === 'pending' ? 'Menunggu Verifikasi' : 'Ditolak');
+                                if ($participant->isAccountOnly()) {
+                                    $statusClass = 'info text-dark';
+                                    $statusLabel = 'Akun Aktif — Belum Daftar Tes';
+                                    $statusIcon = 'fa-user-check';
+                                } elseif ($participant->status === 'confirmed') {
+                                    $statusClass = 'success';
+                                    $statusLabel = 'Diverifikasi';
+                                    $statusIcon = 'fa-check-circle';
+                                } elseif ($participant->status === 'pending') {
+                                    $statusClass = 'warning text-dark';
+                                    $statusLabel = 'Menunggu Verifikasi';
+                                    $statusIcon = 'fa-hourglass-half';
+                                } else {
+                                    $statusClass = 'danger';
+                                    $statusLabel = 'Ditolak';
+                                    $statusIcon = 'fa-times-circle';
+                                }
                             @endphp
                             <span class="badge bg-{{ $statusClass }} px-3 py-2 rounded-pill">
-                                <i
-                                    class="fas {{ $participant->status === 'confirmed' ? 'fa-check-circle' : 'fa-hourglass-half' }} me-1"></i>
+                                <i class="fas {{ $statusIcon }} me-1"></i>
                                 {{ $statusLabel }}
                             </span>
                         </div>
                         <div class="card-body p-4">
+                            @if($participant->isAccountOnly())
+                                <div class="text-center py-4 px-2">
+                                    <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 rounded-circle mb-3"
+                                        style="width: 84px; height: 84px;">
+                                        <i class="fas fa-calendar-plus fa-2x text-primary"></i>
+                                    </div>
+                                    <h4 class="fw-bold text-dark mb-2">Akun Anda Sudah Aktif!</h4>
+                                    <p class="text-muted mx-auto mb-4" style="max-width: 560px;">
+                                        Data diri, {{ $participant->isGeneral() ? 'data instansi' : 'data akademik' }}, dan berkas identitas Anda telah tersimpan.
+                                        Langkah selanjutnya adalah memilih jadwal ujian TOEFL yang tersedia dan mengunggah bukti/slip pembayaran.
+                                    </p>
+
+                                    <div class="mb-4">
+                                        @if(($availableSchedulesCount ?? 0) > 0)
+                                            <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2 fw-semibold">
+                                                <i class="fas fa-calendar-check me-1"></i>{{ $availableSchedulesCount }} jadwal ujian tersedia saat ini
+                                            </span>
+                                        @else
+                                            <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3 py-2 fw-semibold">
+                                                <i class="fas fa-calendar-times me-1"></i>Belum ada jadwal tersedia saat ini
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    <a href="{{ route('participant.test.register.form', $participant->id) }}"
+                                        class="btn btn-primary btn-lg rounded-pill px-5 shadow-sm fw-semibold">
+                                        <i class="fas fa-calendar-check me-2"></i>Daftar Tes Sekarang
+                                    </a>
+                                </div>
+                            @else
                             @if($participant->status === 'rejected' && $participant->rejection_message)
                                 <div
                                     class="alert alert-danger border-0 bg-danger bg-opacity-10 mb-4 p-3 rounded-3 d-flex align-items-start">
@@ -410,17 +473,34 @@
                                                 <span class="fw-bold">{{ $participant->name }}</span>
                                             </div>
                                             <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">ID/NIM</span>
-                                                <span class="fw-bold">{{ $participant->nim }}</span>
+                                                <span class="text-muted">Jenis Peserta</span>
+                                                <span class="badge bg-{{ $participant->isGeneral() ? 'info text-dark' : 'primary' }} rounded-pill">{{ $participant->participant_type_label }}</span>
                                             </div>
                                             <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">Program Studi</span>
-                                                <span class="fw-bold text-end ms-3">{{ $participant->major }}</span>
+                                                <span class="text-muted">{{ $participant->identity_label }}</span>
+                                                <span class="fw-bold">{{ $participant->nim }}</span>
                                             </div>
-                                            <div class="d-flex justify-content-between">
-                                                <span class="text-muted">Fakultas</span>
-                                                <span class="fw-bold">{{ $participant->faculty }}</span>
-                                            </div>
+                                            @if($participant->isGeneral())
+                                                <div class="d-flex justify-content-between mb-2">
+                                                    <span class="text-muted">Instansi / Asal</span>
+                                                    <span class="fw-bold text-end ms-3">{{ $participant->institution ?? $participant->major ?? 'Umum' }}</span>
+                                                </div>
+                                                @if($participant->test_purpose)
+                                                    <div class="d-flex justify-content-between">
+                                                        <span class="text-muted">Keperluan Tes</span>
+                                                        <span class="fw-bold text-end ms-3">{{ $participant->test_purpose }}</span>
+                                                    </div>
+                                                @endif
+                                            @else
+                                                <div class="d-flex justify-content-between mb-2">
+                                                    <span class="text-muted">Program Studi</span>
+                                                    <span class="fw-bold text-end ms-3">{{ $participant->major }}</span>
+                                                </div>
+                                                <div class="d-flex justify-content-between">
+                                                    <span class="text-muted">Fakultas</span>
+                                                    <span class="fw-bold">{{ $participant->faculty }}</span>
+                                                </div>
+                                            @endif
                                         </div>
                                     </div>
                                     <div>
@@ -428,26 +508,21 @@
                                         <div class="p-3 bg-light rounded-3">
                                             <div class="d-flex justify-content-between mb-2">
                                                 <span class="text-muted">Kategori Tes</span>
-                                                @php
-                                                    $isGraduate = \Str::contains(strtolower($participant->academic_level), ['s2', 's3', 'magister', 'doktor', 'master', 'doctor']);
-                                                    $displayCategory = $isGraduate ? 'TOEFL-EQUIVALENT' : 'TOEFL-LIKE';
-                                                @endphp
-                                                <span class="badge bg-primary rounded-pill">{{ $displayCategory }}</span>
+                                                <span class="badge bg-primary rounded-pill">{{ $participant->display_test_category }}</span>
                                             </div>
                                             <div class="d-flex justify-content-between mb-2">
                                                 <span class="text-muted">Tanggal Tes</span>
                                                 <span
-                                                    class="fw-bold">{{ $participant->schedule->date->format('d M Y') }}</span>
+                                                    class="fw-bold">{{ optional(optional($participant->schedule)->date)->format('d M Y') ?? '-' }}</span>
                                             </div>
                                             <div class="d-flex justify-content-between mb-2">
                                                 <span class="text-muted">Waktu</span>
                                                 <span
-                                                    class="fw-bold">{{ \Carbon\Carbon::parse($participant->schedule->time)->format('H:i') }}
-                                                    WITA</span>
+                                                    class="fw-bold">{{ optional($participant->schedule)->time ? \Carbon\Carbon::parse($participant->schedule->time)->format('H:i') . ' WITA' : '-' }}</span>
                                             </div>
                                             <div class="d-flex justify-content-between">
                                                 <span class="text-muted">Ruangan</span>
-                                                <span class="fw-bold">{{ $participant->schedule->room }}</span>
+                                                <span class="fw-bold">{{ optional($participant->schedule)->room ?? '-' }}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -469,7 +544,7 @@
                                             @endif
                                         </div>
                                     </div>
-                                    <div>
+                                    <div class="mb-3">
                                         <label class="text-muted small fw-bold text-uppercase mb-1">Status Kehadiran</label>
                                         <div
                                             class="p-3 bg-light rounded-3 d-flex align-items-center justify-content-between">
@@ -495,10 +570,60 @@
                                                 class="text-muted small">{{ $participant->attendance_marked_at ? $participant->attendance_marked_at->format('H:i') . ' WITA' : '-' }}</span>
                                         </div>
                                     </div>
+                                    <div>
+                                        <label class="text-muted small fw-bold text-uppercase mb-1">Riwayat Kursus &amp; Keterangan Tambahan</label>
+                                        <div class="p-3 bg-light rounded-3">
+                                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                                <div>
+                                                    @if($participant->has_taken_course)
+                                                        <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1">
+                                                            <i class="fas fa-chalkboard-teacher me-1"></i>Pernah Kursus
+                                                        </span>
+                                                    @else
+                                                        <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3 py-1">
+                                                            Belum Pernah Kursus
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                                <div>
+                                                    @if($participant->course_verification_status === 'verified')
+                                                        <span class="badge bg-success rounded-pill">
+                                                            <i class="fas fa-check-circle me-1"></i>Terverifikasi Admin
+                                                        </span>
+                                                    @elseif($participant->course_verification_status === 'not_found')
+                                                        <span class="badge bg-danger rounded-pill">
+                                                            <i class="fas fa-times-circle me-1"></i>Tidak Sesuai
+                                                        </span>
+                                                    @elseif($participant->hasCourseInfo())
+                                                        <span class="badge bg-warning text-dark rounded-pill">
+                                                            <i class="fas fa-clock me-1"></i>Menunggu Pengecekan Admin
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                            <div class="small text-dark">
+                                                @if($participant->course_notes)
+                                                    {{ $participant->course_notes }}
+                                                @else
+                                                    <span class="text-muted fst-italic">Tidak ada keterangan tambahan.</span>
+                                                @endif
+                                            </div>
+                                            @if($participant->course_admin_notes)
+                                                <div class="small text-muted mt-2 pt-2 border-top">
+                                                    <i class="fas fa-user-shield me-1 text-primary"></i><strong>Catatan Admin:</strong> {{ $participant->course_admin_notes }}
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
-                            <!-- Absent/Permission Alerts -->
+                            @php
+                                $hasValidatedScore = !is_null($participant->test_score) && (bool) $participant->is_score_validated;
+                                $isFail = $hasValidatedScore && !$participant->passed;
+                            @endphp
+
+                            <!-- Contextual Guidance & Status Alerts -->
                             @if($participant->attendance === 'absent')
                                 <div class="alert alert-danger shadow-sm rounded-4 mt-4 animate__animated animate__shakeX">
                                     <h6 class="alert-heading fw-bold mb-2 text-danger"><i
@@ -512,16 +637,36 @@
                                         Izin</h6>
                                     <p class="mb-0 small text-dark opacity-75">Status kehadiran Anda adalah <strong>izin</strong>. Silakan menunggu Admin untuk melakukan penjadwalan ulang ke jadwal berikutnya.</p>
                                 </div>
+                            @elseif($participant->status === 'pending')
+                                <div class="alert alert-info border-0 bg-info bg-opacity-10 rounded-4 mt-4">
+                                    <h6 class="alert-heading fw-bold mb-1 text-primary"><i class="fas fa-hourglass-half me-2"></i>Menunggu Verifikasi Pembayaran</h6>
+                                    <p class="mb-0 small text-dark">Bukti pembayaran Anda sedang diperiksa oleh petugas UPA Bahasa UHO. Nomor kursi dan tombol <strong>Unduh Kartu Tes</strong> akan aktif otomatis setelah verifikasi disetujui. Silakan cek halaman ini secara berkala.</p>
+                                </div>
+                            @elseif($participant->status === 'confirmed' && $participant->attendance === 'present' && !$hasValidatedScore)
+                                <div class="alert alert-primary border-0 bg-primary bg-opacity-10 rounded-4 mt-4">
+                                    <h6 class="alert-heading fw-bold mb-1 text-primary"><i class="fas fa-spinner me-2"></i>Hasil Tes Sedang Diproses</h6>
+                                    <p class="mb-0 small text-dark">Kehadiran Anda telah tercatat. Nilai ujian sedang dalam tahap pemeriksaan dan validasi oleh petugas UPA Bahasa UHO. Hasil resmi akan muncul di halaman ini setelah divalidasi.</p>
+                                </div>
+                            @elseif($participant->status === 'confirmed' && !$participant->attendance && !$hasValidatedScore)
+                                <div class="alert alert-primary border-0 bg-primary bg-opacity-10 rounded-4 mt-4">
+                                    <h6 class="alert-heading fw-bold mb-2 text-primary"><i class="fas fa-clipboard-list me-2"></i>Hal Penting Sebelum Hari Ujian</h6>
+                                    <ul class="mb-0 small text-dark ps-3">
+                                        <li>Unduh dan cetak <strong>Kartu Tes</strong> melalui tombol di bawah sebelum hari pelaksanaan.</li>
+                                        <li>Wajib membawa <strong>Kartu Tes</strong> dan <strong>identitas asli (KTP / KTM)</strong> saat ujian.</li>
+                                        <li>Hadir di ruangan <strong>{{ optional($participant->schedule)->room ?? '-' }}</strong> minimal <strong>15–30 menit</strong> sebelum jadwal dimulai dan menempati kursi <strong>{{ $participant->seat_number ?: 'sesuai kartu' }}</strong>.</li>
+                                        <li>Ketidakhadiran tanpa izin resmi mengakibatkan nilai otomatis menjadi <strong>0</strong>.</li>
+                                    </ul>
+                                </div>
                             @endif
 
                             <!-- Results Overlay if present and validated -->
-                            @if(!is_null($participant->test_score) && $participant->is_score_validated)
+                            @if($hasValidatedScore)
                                                 <div class="mt-5 pt-4 border-top">
                                                     <div class="d-flex justify-content-between align-items-center mb-4">
                                                         <h5 class="mb-0 fw-bold"><i class="fas fa-award text-warning me-2"></i>Hasil Tes Terbaru
                                                         </h5>
-                                                        <span class="badge bg-{{ $participant->passed ? 'success' : 'danger' }} px-4 py-2 fs-6">
-                                                            {{ $participant->passed ? 'LULUS (PASS)' : 'TIDAK LULUS (FAIL)' }}
+                                                        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill">
+                                                            <i class="fas fa-check-circle me-1"></i>Skor Tervalidasi
                                                         </span>
                                                     </div>
                                                     <div class="row g-4 align-items-center">
@@ -588,30 +733,18 @@
                                                                     </div>
                                                                 @endif
                                                             </div>
-                                                            <div
-                                                                class="mt-4 p-3 bg-{{ $participant->passed ? 'success' : 'warning' }} bg-opacity-10 rounded-3 border-start border-4 border-{{ $participant->passed ? 'success' : 'warning' }}">
-                                                                <p class="mb-0 small text-dark">
-                                                                    <strong>Catatan Kelulusan:</strong> Berdasarkan Peraturan REKTOR UHO jenjang
-                                                                    {{ $participant->academic_level_display }}, ambang batas nilai Anda adalah
-                                                                    <strong>
-                                                                        {{ ($participant->academic_level === 'undergraduate' || $participant->academic_level === 'bachelor' || $participant->academic_level === 'sarjana' || $participant->academic_level === 's1' || stripos($participant->academic_level, 's1') !== false || stripos($participant->academic_level, 'sarjana') !== false) ? '410' :
-                                (($participant->academic_level === 'master' || $participant->academic_level === 'magister' || $participant->academic_level === 's2' || stripos($participant->academic_level, 's2') !== false || stripos($participant->academic_level, 'magister') !== false) ? '450' : '500') }}
-                                                                    </strong>.
-                                                                </p>
-                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
                             @endif
 
-                            @if(!is_null($participant->test_score) && $participant->is_score_validated)
+                            @if($hasValidatedScore)
                                 <div class="row mt-4">
                                     <div class="col-md-12">
                                         <div class="card premium-card border-0 bg-light bg-opacity-50">
                                             <div class="card-body p-4 text-center">
                                                 <p class="text-muted mb-0 small"><i class="fas fa-info-circle me-1"></i>Detail
-                                                    hasil di atas adalah rangking penilaian terbaru Anda. Sertifikat resmi hanya
-                                                    dapat diunduh jika status Anda <strong>PASS</strong>.</p>
+                                                    hasil di atas adalah rincian skor penilaian terbaru Anda yang telah divalidasi oleh UPA Bahasa UHO.</p>
                                             </div>
                                         </div>
                                     </div>
@@ -620,25 +753,17 @@
 
                             <div class="d-flex justify-content-center gap-3 mt-5 flex-wrap">
                                 @if($participant->status !== 'rejected')
-                                    @php
-                                        $isFail = $participant->test_score !== null && !$participant->passed;
-                                    @endphp
-
-                                    @if($isFail)
-                                        <div
-                                            class="alert alert-warning border-0 bg-warning bg-opacity-10 w-100 text-center rounded-4 mb-4">
-                                            <i class="fas fa-exclamation-triangle me-2"></i>
-                                            Kartu ujian tidak lagi tersedia karena hasil tes Anda adalah <strong>FAIL</strong>.
-                                            Silakan daftar tes ulang.
-                                        </div>
-                                    @endif
-
                                     @if($participant->attendance !== 'permission')
-                                        <a href="{{ route('participant.card.download', $participant->id) }}"
-                                            class="btn btn-premium btn-premium-primary text-white {{ ($participant->status === 'pending' || $isFail) ? 'disabled' : '' }}"
-                                            {{ $isFail ? 'onclick=return(false);' : '' }}>
-                                            <i class="fas fa-file-pdf me-2"></i>Unduh Kartu Tes
-                                        </a>
+                                        @if($participant->status === 'pending' || $isFail)
+                                            <button type="button" class="btn btn-premium btn-secondary" disabled>
+                                                <i class="fas fa-file-pdf me-2"></i>Unduh Kartu Tes
+                                            </button>
+                                        @else
+                                            <a href="{{ route('participant.card.download', $participant->id) }}"
+                                                class="btn btn-premium btn-premium-primary text-white">
+                                                <i class="fas fa-file-pdf me-2"></i>Unduh Kartu Tes
+                                            </a>
+                                        @endif
                                     @endif
                                 @endif
 
@@ -651,12 +776,12 @@
                                     <button class="btn btn-premium btn-light text-muted" disabled>
                                         <i class="fas fa-clock me-2"></i>Menunggu Penjadwalan Admin
                                     </button>
-                                @elseif($participant->attendance !== 'absent' && (is_null($participant->test_score) || !$participant->is_score_validated))
+                                @elseif($participant->attendance !== 'absent' && !$hasValidatedScore)
                                     <button class="btn btn-premium btn-light text-muted" disabled>
                                         <i class="fas fa-history me-2"></i>Belum Bisa Daftar Ulang
                                     </button>
                                 @else
-                                    @if($participant->passed)
+                                    @if($hasValidatedScore && $participant->passed)
                                         <a href="{{ route('participant.certificate.download', $participant->id) }}"
                                             class="btn btn-premium btn-success">
                                             <i class="fas fa-certificate me-2"></i>Unduh Sertifikat
@@ -669,6 +794,7 @@
                                     @endif
                                 @endif
                             </div>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -758,10 +884,6 @@
                                                             <div class="d-inline-block text-center">
                                                                 <div class="h5 mb-0 fw-bold text-dark">
                                                                     {{ number_format($history->test_score, 0, '', '') }}</div>
-                                                                <span
-                                                                    class="badge bg-{{ $history->passed ? 'success' : 'warning' }} bg-opacity-10 text-{{ $history->passed ? 'success' : 'warning' }} rounded-pill small px-2">
-                                                                    {{ $history->passed ? 'PASS' : 'FAIL' }}
-                                                                </span>
                                                             </div>
                                                         @else
                                                             <span class="badge bg-secondary bg-opacity-10 text-secondary">Belum
@@ -839,17 +961,25 @@
                                             <i class="fas fa-receipt fa-3x text-primary opacity-50"></i>
                                         </div>
                                         <h6 class="fw-bold">Bukti Pembayaran</h6>
-                                        <p class="small text-muted mb-3">File bukti pembayaran yang diunggah</p>
-                                        <div class="d-flex gap-2 justify-content-center mb-2">
-                                            <button type="button" class="btn btn-sm btn-outline-primary"
-                                                data-bs-toggle="modal" data-bs-target="#paymentProofModal">
-                                                <i class="fas fa-eye me-1"></i>Lihat File
-                                            </button>
-                                            <button type="button" class="btn btn-sm btn-outline-warning"
-                                                data-bs-toggle="modal" data-bs-target="#updatePaymentProofModal">
-                                                <i class="fas fa-upload me-1"></i>Ganti
-                                            </button>
-                                        </div>
+                                        @if($participant->payment_proof_path)
+                                            <p class="small text-muted mb-3">File bukti pembayaran yang diunggah</p>
+                                            <div class="d-flex gap-2 justify-content-center mb-2">
+                                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                                    data-bs-toggle="modal" data-bs-target="#paymentProofModal">
+                                                    <i class="fas fa-eye me-1"></i>Lihat File
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-outline-warning"
+                                                    data-bs-toggle="modal" data-bs-target="#updatePaymentProofModal">
+                                                    <i class="fas fa-upload me-1"></i>Ganti
+                                                </button>
+                                            </div>
+                                        @else
+                                            <p class="small text-muted mb-3">Belum ada bukti pembayaran. Unggah saat mendaftar jadwal tes.</p>
+                                            <a href="{{ route('participant.test.register.form', $participant->id) }}"
+                                                class="btn btn-sm btn-primary rounded-pill px-3">
+                                                <i class="fas fa-calendar-plus me-1"></i>Daftar Tes
+                                            </a>
+                                        @endif
                                     </div>
                                 </div>
                                 <div class="col-md-4">
@@ -1024,6 +1154,7 @@
 </script>
 
 <!-- Document View Modals -->
+@if($participant->payment_proof_path)
 <!-- Payment Proof Modal -->
 <div class="modal fade" id="paymentProofModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -1039,18 +1170,45 @@
         </div>
     </div>
 </div>
+@endif
 
 <!-- Photo View Modal -->
 <div class="modal fade" id="photoViewModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog {{ ($participant->photo_left_url || $participant->photo_right_url) ? 'modal-lg' : '' }} modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title"><i class="fas fa-user-circle me-2"></i>Foto Peserta</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body text-center bg-light">
-                <img src="{{ route('participant.file.download', ['id' => $participant->id, 'type' => 'photo']) }}"
-                    class="img-fluid" style="max-height: 70vh;">
+                @if($participant->photo_left_url || $participant->photo_right_url)
+                    <div class="row g-3 justify-content-center">
+                        <div class="col-md-4">
+                            <div class="bg-white p-2 rounded-3 border">
+                                <img src="{{ route('participant.file.download', ['id' => $participant->id, 'type' => 'photo_left']) }}"
+                                    class="img-fluid rounded-2" style="max-height: 45vh; object-fit: cover;" alt="Samping Kiri">
+                                <div class="small fw-bold text-muted mt-2">Samping Kiri</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="bg-white p-2 rounded-3 border border-primary">
+                                <img src="{{ route('participant.file.download', ['id' => $participant->id, 'type' => 'photo']) }}"
+                                    class="img-fluid rounded-2" style="max-height: 45vh; object-fit: cover;" alt="Muka Depan">
+                                <div class="small fw-bold text-primary mt-2">Muka Depan</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="bg-white p-2 rounded-3 border">
+                                <img src="{{ route('participant.file.download', ['id' => $participant->id, 'type' => 'photo_right']) }}"
+                                    class="img-fluid rounded-2" style="max-height: 45vh; object-fit: cover;" alt="Samping Kanan">
+                                <div class="small fw-bold text-muted mt-2">Samping Kanan</div>
+                            </div>
+                        </div>
+                    </div>
+                @else
+                    <img src="{{ route('participant.file.download', ['id' => $participant->id, 'type' => 'photo']) }}"
+                        class="img-fluid" style="max-height: 70vh;" alt="Foto Peserta">
+                @endif
             </div>
         </div>
     </div>
@@ -1073,6 +1231,7 @@
 </div>
 
 <!-- Document Update Modals -->
+@if($participant->payment_proof_path)
 <!-- Update Payment Proof Modal -->
 <div class="modal fade" id="updatePaymentProofModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -1105,6 +1264,7 @@
         </div>
     </div>
 </div>
+@endif
 
 <!-- Update Photo Modal -->
 <div class="modal fade" id="updatePhotoModal" tabindex="-1" aria-hidden="true">

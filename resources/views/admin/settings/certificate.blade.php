@@ -169,44 +169,6 @@
         </div>
     </div>
 
-    <!-- Alert Messages -->
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm border-0 mb-4" role="alert">
-            <div class="d-flex align-items-center">
-                <i class="fas fa-check-circle fa-lg me-3"></i>
-                <div>{{ session('success') }}</div>
-            </div>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm border-0 mb-4" role="alert">
-            <div class="d-flex align-items-center">
-                <i class="fas fa-exclamation-triangle fa-lg me-3"></i>
-                <div>{{ session('error') }}</div>
-            </div>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
-
-    @if($errors->any())
-        <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm border-0 mb-4" role="alert">
-            <div class="d-flex align-items-start">
-                <i class="fas fa-exclamation-circle fa-lg me-3 mt-1"></i>
-                <div>
-                    <strong>Periksa kembali formulir:</strong>
-                    <ul class="mb-0 mt-1 ps-3">
-                        @foreach($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            </div>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
-
     <!-- Information Card -->
     <div class="alert alert-info border-0 shadow-sm rounded-4 mb-4 p-3 bg-white border-start border-4 border-primary">
         <div class="d-flex align-items-center">

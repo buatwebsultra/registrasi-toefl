@@ -10,6 +10,27 @@ class Participant extends Model
 {
     use HasFactory, SoftDeletes;
 
+    public const TYPE_STUDENT = 'mahasiswa';
+    public const TYPE_GENERAL = 'umum';
+
+    /**
+     * Ensure credentials (username, password, verification_token) are cleared
+     * whenever a participant record is soft-deleted so the username can be reused
+     * and credentials are no longer retained.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (Participant $participant) {
+            if (!$participant->isForceDeleting()) {
+                $participant->forceFill([
+                    'username' => null,
+                    'password' => null,
+                    'verification_token' => null,
+                ])->saveQuietly();
+            }
+        });
+    }
+
     /**
      * SECURITY: Use $guarded instead of $fillable to be more restrictive
      * Only guard these critical fields from mass assignment
@@ -47,6 +68,10 @@ class Participant extends Model
         'raw_listening_pbt',
         'raw_structure_pbt',
         'raw_reading_pbt',
+        'course_verification_status',
+        'course_verified_by',
+        'course_verified_at',
+        'course_admin_notes',
     ];
 
     /**
@@ -82,6 +107,8 @@ class Participant extends Model
         'raw_listening_pbt' => 'integer',
         'raw_structure_pbt' => 'integer',
         'raw_reading_pbt' => 'integer',
+        'has_taken_course' => 'boolean',
+        'course_verified_at' => 'datetime',
     ];
 
     public function schedule()
@@ -99,6 +126,16 @@ class Participant extends Model
         return $this->belongsTo(Faculty::class);
     }
 
+    public function courseVerifier()
+    {
+        return $this->belongsTo(User::class, 'course_verified_by');
+    }
+
+    public function hasCourseInfo(): bool
+    {
+        return (bool) $this->has_taken_course || !empty(trim((string) $this->course_notes));
+    }
+
     /**
      * Relationship to find other participations by the same NIM
      * Used for the "Riwayat Tes" feature
@@ -112,9 +149,17 @@ class Participant extends Model
     // Accessor to get academic level from study program
     public function getAcademicLevelAttribute()
     {
+        if ($this->isGeneral()) {
+            return 'general';
+        }
+
         // Try to get from study program first
         if ($this->studyProgram && $this->studyProgram->level) {
             $levelMap = [
+                'diploma' => 'diploma',
+                'diploma 3' => 'diploma',
+                'diploma 3 (d3)' => 'diploma',
+                'd3' => 'diploma',
                 'bachelor' => 'undergraduate',
                 'sarjana' => 'undergraduate',
                 's1' => 'undergraduate',
@@ -138,6 +183,9 @@ class Participant extends Model
             }
 
             // Check if level contains keywords
+            if (str_contains($rawLevel, 'd3') || str_contains($rawLevel, 'diploma')) {
+                return 'diploma';
+            }
             if (str_contains($rawLevel, 's1') || str_contains($rawLevel, 'sarjana') || str_contains($rawLevel, 'bachelor')) {
                 return 'undergraduate';
             }
@@ -159,21 +207,25 @@ class Participant extends Model
     {
         $academicLevel = $this->academic_level;
         $levelDisplay = [
+            'diploma' => 'DIPLOMA 3 (D3)',
             'undergraduate' => 'SARJANA S1',
             'master' => 'MAGISTER S2',
             'doctorate' => 'DOKTOR S3',
+            'general' => 'PESERTA UMUM',
         ];
 
-        return $levelDisplay[$academicLevel] ?? $academicLevel;
+        return $levelDisplay[$academicLevel] ?? strtoupper((string) $academicLevel);
     }
 
     public function getAcademicLevelFullAttribute()
     {
         $academicLevel = $this->academic_level;
         $levelFull = [
+            'diploma' => 'Diploma 3 (D3)',
             'undergraduate' => 'Sarjana S1',
             'master' => 'Magister S2',
             'doctorate' => 'Doktor S3',
+            'general' => 'Peserta Umum',
         ];
 
         return $levelFull[$academicLevel] ?? $academicLevel;
@@ -183,6 +235,7 @@ class Participant extends Model
     {
         $academicLevel = $this->academic_level;
         $examType = [
+            'diploma' => 'tugas akhir',
             'undergraduate' => 'skripsi',
             'master' => 'tesis',
             'doctorate' => 'disertasi',
@@ -206,6 +259,58 @@ class Participant extends Model
     public function isSeatConfirmed()
     {
         return $this->seat_status === 'confirmed';
+    }
+
+    // Check if participant has only created an account and not yet registered for a test
+    public function isAccountOnly(): bool
+    {
+        return is_null($this->schedule_id) || $this->status === 'registered';
+    }
+
+    // Check if participant has registered for a test schedule
+    public function hasTestRegistration(): bool
+    {
+        return !is_null($this->schedule_id) && $this->status !== 'registered';
+    }
+
+    public function isGeneral(): bool
+    {
+        return ($this->attributes['participant_type'] ?? self::TYPE_STUDENT) === self::TYPE_GENERAL;
+    }
+
+    public function isStudent(): bool
+    {
+        return !$this->isGeneral();
+    }
+
+    public function getParticipantTypeLabelAttribute(): string
+    {
+        return $this->isGeneral() ? 'Peserta Umum' : 'Mahasiswa';
+    }
+
+    public function getIdentityLabelAttribute(): string
+    {
+        return $this->isGeneral() ? 'NIK / No. Identitas' : 'NIM';
+    }
+
+    /**
+     * Canonical test category display label:
+     * - Peserta Umum -> TOEFL Equivalent
+     * - S2/S3 (Magister/Doktor) -> TOEFL-EQUIVALENT
+     * - S1/D3 -> TOEFL-LIKE
+     */
+    public function getDisplayTestCategoryAttribute(): string
+    {
+        if ($this->isGeneral()) {
+            return 'TOEFL Equivalent';
+        }
+
+        $isGraduate = \Illuminate\Support\Str::contains(
+            strtolower((string) $this->academic_level),
+            ['s2', 's3', 'magister', 'doktor', 'master', 'doctor']
+        );
+
+        return $isGraduate ? 'TOEFL-EQUIVALENT' : 'TOEFL-LIKE';
     }
 
     // Check if seat is reserved (pending verification)
@@ -305,6 +410,20 @@ class Participant extends Model
         return 'undergraduate';
     }
 
+    // Accessor to get canonical passing grade threshold (matches getPassedAttribute)
+    public function getEffectivePassingGradeAttribute(): int
+    {
+        if ($this->studyProgram && $this->studyProgram->passing_grade !== null) {
+            return (int) $this->studyProgram->passing_grade;
+        }
+
+        return match ($this->getNormalizedAcademicLevel()) {
+            'master' => 450,
+            'doctorate' => 500,
+            default => 410,
+        };
+    }
+
     // Accessor to dynamically calculate passed status based on academic level thresholds
     public function getPassedAttribute()
     {
@@ -313,32 +432,7 @@ class Participant extends Model
             return null;
         }
 
-        // 1. Priority: Check if the specific study program has a passing grade set
-        if ($this->studyProgram && $this->studyProgram->passing_grade !== null) {
-            return $this->test_score >= $this->studyProgram->passing_grade;
-        }
-
-        // 2. Fallback: Get normalized academic level and use hardcoded defaults if study program is missing or has no grade
-        $normalizedLevel = $this->getNormalizedAcademicLevel();
-
-        // Apply thresholds based on normalized level (UHO Standard)
-        switch ($normalizedLevel) {
-            case 'undergraduate':
-                // S1/Diploma: >= 410 = PASS
-                return $this->test_score >= 410;
-
-            case 'master':
-                // S2: >= 450 = PASS
-                return $this->test_score >= 450;
-
-            case 'doctorate':
-                // S3: >= 500 = PASS
-                return $this->test_score >= 500;
-
-            default:
-                // Fallback to undergraduate rules
-                return $this->test_score >= 410;
-        }
+        return $this->test_score >= $this->effective_passing_grade;
     }
 
     /**
@@ -357,6 +451,37 @@ class Participant extends Model
         }
 
         return null;
+    }
+
+    public function getPhotoLeftUrlAttribute()
+    {
+        if (!$this->photo_left_path) {
+            return null;
+        }
+
+        if (\Storage::disk('private')->exists($this->photo_left_path)) {
+            return route('participant.file.download', ['id' => $this->id, 'type' => 'photo_left']);
+        }
+
+        return null;
+    }
+
+    public function getPhotoRightUrlAttribute()
+    {
+        if (!$this->photo_right_path) {
+            return null;
+        }
+
+        if (\Storage::disk('private')->exists($this->photo_right_path)) {
+            return route('participant.file.download', ['id' => $this->id, 'type' => 'photo_right']);
+        }
+
+        return null;
+    }
+
+    public function hasSidePhotos(): bool
+    {
+        return !empty($this->photo_left_path) && !empty($this->photo_right_path);
     }
 
 

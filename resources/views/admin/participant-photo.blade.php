@@ -51,24 +51,6 @@
         </div>
     </div>
 
-    <div class="row mb-4 animate__animated animate__fadeIn">
-        <div class="col-md-12">
-            @if(session('success'))
-                <div class="alert alert-success alert-dismissible fade show rounded-4 animate__animated animate__fadeIn" role="alert">
-                    {{ session('success') }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            @endif
-
-            @if(session('error'))
-                <div class="alert alert-danger alert-dismissible fade show rounded-4 animate__animated animate__fadeIn" role="alert">
-                    {{ session('error') }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            @endif
-        </div>
-    </div>
-
     <!-- Main Photo Card with Information on Left Side -->
     <div class="animate__animated animate__fadeIn">
         <div class="card border-0 shadow-lg rounded-4">
@@ -113,14 +95,18 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="info-item mb-3 p-2 rounded">
-                                    <label class="fw-bold text-muted">Jurusan</label>
+                                    <label class="fw-bold text-muted">{{ $participant->isGeneral() ? 'Instansi / Asal' : 'Jurusan' }}</label>
                                     <div class="fw-bold">
-                                        {{ $participant->studyProgram->name }} {{ $participant->studyProgram->level }}
+                                        @if($participant->isGeneral())
+                                            {{ $participant->institution ?? $participant->major ?? 'Umum' }}
+                                        @else
+                                            {{ optional($participant->studyProgram)->name ?? ($participant->major ?? '-') }} {{ optional($participant->studyProgram)->level ?? '' }}
+                                        @endif
                                     </div>
                                 </div>
                                 <div class="info-item mb-3 p-2 rounded">
-                                    <label class="fw-bold text-muted">Fakultas</label>
-                                    <div class="fw-bold">{{ $participant->faculty }}</div>
+                                    <label class="fw-bold text-muted">{{ $participant->isGeneral() ? 'Jenis Peserta' : 'Fakultas' }}</label>
+                                    <div class="fw-bold">{{ $participant->isGeneral() ? 'Peserta Umum' : $participant->faculty }}</div>
                                 </div>
                                 <div class="info-item mb-3 p-2 rounded">
                                     <label class="fw-bold text-muted">Jenis Kelamin</label>
@@ -240,26 +226,23 @@
                         </div>
                     @endif
                     <input type="hidden" name="participant_id" value="{{ $participant->id }}">
-                    <div class="mb-4">
+                    <div class="mb-3">
                         <label class="form-label fw-bold">Nama Pengguna:</label>
-                        <p class="form-control-plaintext bg-light border border-2 rounded-3 p-3">{{ $participant->username }}</p>
+                        <p class="form-control-plaintext bg-light border border-2 rounded-3 p-3 mb-0">{{ $participant->username }}</p>
                     </div>
-                    <div class="mb-3">
-                        <label for="new_password" class="form-label fw-bold">Kata Sandi Baru</label>
-                        <input type="password" class="form-control rounded-3" id="new_password" name="new_password" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="new_password_confirmation" class="form-label fw-bold">Konfirmasi Kata Sandi Baru</label>
-                        <input type="password" class="form-control rounded-3" id="new_password_confirmation" name="new_password_confirmation" required>
-                    </div>
-                    <div class="alert alert-warning rounded-3">
+                    @include('admin.partials.interactive-password-fields', [
+                        'prefix' => 'photoReset',
+                        'minLength' => 12,
+                        'strictSymbols' => true,
+                    ])
+                    <div class="alert alert-warning rounded-3 mb-0 py-2">
                         <i class="fas fa-exclamation-triangle me-2"></i>
                         <small>Peserta perlu menggunakan kata sandi baru ini untuk login berikutnya.</small>
                     </div>
                 </div>
                 <div class="modal-footer bg-light rounded-bottom-4">
                     <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-warning rounded-pill px-4">Reset Kata Sandi</button>
+                    <button type="submit" class="btn btn-warning rounded-pill px-4 fw-bold" disabled>Reset Kata Sandi</button>
                 </div>
             </form>
         </div>

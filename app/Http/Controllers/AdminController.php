@@ -483,6 +483,8 @@ class AdminController extends Controller
             'birth_date' => 'required|date',
             'phone' => 'required|string|max:20',
             'email' => 'required|email|max:255',
+            'has_taken_course' => 'nullable|boolean',
+            'course_notes' => 'nullable|string|max:1000',
         ]);
 
         $oldData = [
@@ -492,7 +494,16 @@ class AdminController extends Controller
             'birth_date' => $participant->birth_date ? $participant->birth_date->format('Y-m-d') : null,
             'phone' => $participant->phone,
             'email' => $participant->email,
+            'has_taken_course' => (bool) $participant->has_taken_course,
+            'course_notes' => $participant->course_notes,
         ];
+
+        $hasTakenCourse = $request->has('has_taken_course')
+            ? $request->boolean('has_taken_course')
+            : (bool) $participant->has_taken_course;
+        $courseNotes = $request->has('course_notes')
+            ? (trim(strip_tags((string) $request->input('course_notes', ''))) ?: null)
+            : $participant->course_notes;
 
         $participant->update([
             'name' => $request->name,
@@ -501,6 +512,8 @@ class AdminController extends Controller
             'birth_date' => $request->birth_date,
             'phone' => $request->phone,
             'email' => $request->email,
+            'has_taken_course' => $hasTakenCourse,
+            'course_notes' => $courseNotes,
         ]);
 
         $newData = [
@@ -510,11 +523,51 @@ class AdminController extends Controller
             'birth_date' => $request->birth_date,
             'phone' => $request->phone,
             'email' => $request->email,
+            'has_taken_course' => $hasTakenCourse,
+            'course_notes' => $courseNotes,
         ];
 
         ActivityLogger::log('Update Data Peserta', "Admin memperbarui data pribadi peserta {$participant->name} (NIM: {$participant->nim}). Perubahan: " . json_encode(['old' => $oldData, 'new' => $newData]));
 
         return redirect()->back()->with('success', 'Data peserta berhasil diperbarui.');
+    }
+
+    public function verifyCourseHistory(Request $request, $id)
+    {
+        if (!Auth::check() || !Auth::user()->isOperator() || Auth::user()->isProdi()) {
+            abort(403, 'Unauthorized access');
+        }
+
+        $participant = Participant::findOrFail($id);
+
+        $validated = $request->validate([
+            'course_verification_status' => 'required|in:pending,verified,not_found',
+            'course_admin_notes' => 'nullable|string|max:1000',
+        ]);
+
+        $status = $validated['course_verification_status'];
+        $adminNotes = trim(strip_tags((string) ($validated['course_admin_notes'] ?? '')));
+        $adminNotes = $adminNotes !== '' ? $adminNotes : null;
+
+        $participant->update([
+            'course_verification_status' => $status,
+            'course_verified_by' => $status === 'pending' ? null : Auth::id(),
+            'course_verified_at' => $status === 'pending' ? null : now(),
+            'course_admin_notes' => $adminNotes,
+        ]);
+
+        $statusLabel = match ($status) {
+            'verified' => 'Benar / Terverifikasi',
+            'not_found' => 'Tidak Sesuai / Tidak Terbukti',
+            default => 'Belum Dicek',
+        };
+
+        ActivityLogger::log(
+            'Verifikasi Riwayat Kursus',
+            "Admin/Operator memperbarui verifikasi riwayat kursus/keterangan peserta {$participant->name} (NIM: {$participant->nim}) menjadi: {$statusLabel}." . ($adminNotes ? " Catatan: {$adminNotes}" : '')
+        );
+
+        return redirect()->back()->with('success', "Status pengecekan riwayat kursus/keterangan peserta berhasil disimpan ({$statusLabel}).");
     }
 
     public function participantPhoto($id)
@@ -570,7 +623,7 @@ class AdminController extends Controller
 
         ActivityLogger::log('Reset Password Peserta', 'Admin/Operator meriset password untuk peserta: ' . $participant->name);
 
-        return redirect()->back()->with('success', 'Participant password reset successfully.');
+        return redirect()->back()->with('success', 'Kata sandi peserta ' . $participant->name . ' berhasil direset.');
     }
 
     public function deleteParticipant($id)
@@ -600,24 +653,28 @@ class AdminController extends Controller
 
             $participant->delete();
 
-            // Decrement schedule used capacity
-            $schedule = Schedule::where('id', $scheduleId)->lockForUpdate()->first();
-            if ($schedule) {
-                if ($schedule->used_capacity > 0) {
-                    $schedule->decrement('used_capacity');
-                }
+            // Decrement schedule used capacity if participant was assigned to a schedule
+            if ($scheduleId) {
+                $schedule = Schedule::where('id', $scheduleId)->lockForUpdate()->first();
+                if ($schedule) {
+                    if ($schedule->used_capacity > 0) {
+                        $schedule->decrement('used_capacity');
+                    }
 
-                // Update schedule status if it was full
-                if ($schedule->capacity > $schedule->used_capacity) {
-                    $schedule->update(['status' => 'available']);
+                    // Update schedule status if it was full
+                    if ($schedule->capacity > $schedule->used_capacity) {
+                        $schedule->update(['status' => 'available']);
+                    }
                 }
             }
 
             DB::commit();
-            ActivityLogger::log('Menghapus Peserta', 'Admin menghapus peserta: ' . $participantName . ' dari jadwal ID: ' . $scheduleId);
+            ActivityLogger::log('Menghapus Peserta', 'Admin menghapus peserta: ' . $participantName . ($scheduleId ? ' dari jadwal ID: ' . $scheduleId : ' (belum daftar tes)'));
 
-            // Redirect to the participants list page for this schedule
-            return redirect()->route('admin.participants.list', $scheduleId)->with('success', 'Peserta berhasil dihapus.');
+            if ($scheduleId) {
+                return redirect()->route('admin.participants.list', $scheduleId)->with('success', 'Peserta berhasil dihapus.');
+            }
+            return redirect()->route('admin.dashboard')->with('success', 'Akun peserta berhasil dihapus.');
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->back()->with('error', 'Terjadi kesalahan saat menghapus peserta.');
@@ -1051,7 +1108,7 @@ class AdminController extends Controller
      */
     private function generateSeatNumber($schedule)
     {
-        $roomName = $schedule->room; // e.g., UPT-01
+        $roomName = $schedule->room; // e.g., UPA-01
 
         // Get all currently assigned seat numbers for this schedule
         // We only care about confirmed participants who have a seat number assigned
@@ -1067,7 +1124,7 @@ class AdminController extends Controller
         // Extract the numbers from existing seats
         $usedNumbers = [];
         foreach ($existingSeats as $seat) {
-            // Expected format: ROOM-XXX (e.g. UPT-01-001) or just numeric part at the end
+            // Expected format: ROOM-XXX (e.g. UPA-01-001) or just numeric part at the end
             // Let's match the last sequence of digits after a hyphen
             if (preg_match('/-(\d+)$/', $seat, $matches)) {
                 $usedNumbers[] = (int) $matches[1];
@@ -1080,7 +1137,7 @@ class AdminController extends Controller
             $seatIndex++;
         }
 
-        // Format: RoomName-XXX (e.g., UPT-01-001)
+        // Format: RoomName-XXX (e.g., UPA-01-001)
         return $roomName . '-' . str_pad($seatIndex, 3, '0', STR_PAD_LEFT);
     }
 
@@ -1122,8 +1179,10 @@ class AdminController extends Controller
                 })
                 ->get();
         } else {
-            // If no date is specified, get all participants with their schedules
-            $participants = Participant::with(['schedule', 'studyProgram', 'faculty'])->get();
+            // If no date is specified, get all participants who have registered for a schedule
+            $participants = Participant::with(['schedule', 'studyProgram', 'faculty'])
+                ->whereNotNull('schedule_id')
+                ->get();
         }
 
         // Create new Spreadsheet object
@@ -1403,18 +1462,20 @@ class AdminController extends Controller
 
         // Delete all participants associated with this schedule
         foreach ($participants as $participant) {
-            // Delete related files before deleting the participant
-            if ($participant->photo_path && file_exists(storage_path('app/public/' . $participant->photo_path))) {
-                \Storage::delete('public/' . $participant->photo_path);
-            }
-            if ($participant->payment_proof_path && file_exists(storage_path('app/public/' . $participant->payment_proof_path))) {
-                \Storage::delete('public/' . $participant->payment_proof_path);
-            }
-            if ($participant->ktp_path && file_exists(storage_path('app/public/' . $participant->ktp_path))) {
-                \Storage::delete('public/' . $participant->ktp_path);
+            // Delete related files from both private and public storage before deleting
+            foreach (['photo_path', 'payment_proof_path', 'ktp_path'] as $pathField) {
+                $filePath = $participant->{$pathField};
+                if ($filePath) {
+                    if (\Storage::disk('private')->exists($filePath)) {
+                        \Storage::disk('private')->delete($filePath);
+                    }
+                    if (\Storage::disk('public')->exists($filePath)) {
+                        \Storage::disk('public')->delete($filePath);
+                    }
+                }
             }
 
-            // Delete the participant record
+            // Delete the participant record (model deleting hook also clears username & password)
             $participant->delete();
         }
 
@@ -1560,7 +1621,7 @@ class AdminController extends Controller
         return redirect()->back()->with('success', 'User deleted successfully.');
     }
 
-    public function activityLogs(Request $request)
+    public function activityLogs(Request $request, \App\Services\ActivityLogArchiver $archiver)
     {
         if (!Auth::user()->isSuperAdmin()) {
             abort(403, 'Unauthorized access.');
@@ -1580,7 +1641,92 @@ class AdminController extends Controller
             ->paginate(50)
             ->withQueryString();
 
-        return view('admin.logs.index', compact('logs', 'search'));
+        $defaultRetentionMonths = $archiver->defaultRetentionMonths();
+        $logStats = [
+            'total' => \Illuminate\Support\Facades\DB::table('activity_logs')->count(),
+            'older_than_3m' => \Illuminate\Support\Facades\DB::table('activity_logs')
+                ->where('created_at', '<', now()->subMonths(3)->toDateTimeString())
+                ->count(),
+            'older_than_6m' => \Illuminate\Support\Facades\DB::table('activity_logs')
+                ->where('created_at', '<', now()->subMonths(6)->toDateTimeString())
+                ->count(),
+            'oldest_at' => \Illuminate\Support\Facades\DB::table('activity_logs')->min('created_at'),
+        ];
+        $archives = $archiver->listArchives();
+
+        return view('admin.logs.index', compact('logs', 'search', 'logStats', 'archives', 'defaultRetentionMonths'));
+    }
+
+    public function pruneActivityLogs(Request $request, \App\Services\ActivityLogArchiver $archiver)
+    {
+        if (!Auth::user()->isSuperAdmin()) {
+            abort(403, 'Unauthorized access.');
+        }
+
+        $validated = $request->validate([
+            'retention_months' => 'required|integer|in:3,6,12',
+            'create_archive' => 'nullable|boolean',
+            'optimize_table' => 'nullable|boolean',
+        ]);
+
+        $months = (int) $validated['retention_months'];
+        $createArchive = $request->boolean('create_archive', true);
+        $optimizeTable = $request->boolean('optimize_table', false);
+        $cutoff = now()->subMonths($months);
+
+        try {
+            $result = $archiver->prune($cutoff, $createArchive, 2000, $optimizeTable);
+
+            if ($result['deleted_count'] === 0) {
+                return redirect()->route('admin.logs.index')
+                    ->with('info', "Tidak ada log yang lebih lama dari {$months} bulan terakhir untuk dibersihkan.");
+            }
+
+            $msg = 'Berhasil membersihkan ' . number_format($result['deleted_count']) . " log yang lebih lama dari {$months} bulan terakhir.";
+            if ($result['archive_filename']) {
+                $msg .= " Arsip tersimpan: {$result['archive_filename']} (" . $archiver->formatBytes((int) $result['archive_size_bytes']) . ').';
+            }
+            if ($result['optimized']) {
+                $msg .= ' Tabel berhasil dioptimasi.';
+            }
+
+            return redirect()->route('admin.logs.index')->with('success', $msg);
+        } catch (\Throwable $e) {
+            \Log::error('Gagal membersihkan activity_logs: ' . $e->getMessage());
+            return redirect()->route('admin.logs.index')
+                ->with('error', 'Gagal mengarsipkan/membersihkan log aktivitas. Silakan periksa ruang penyimpanan server dan coba lagi.');
+        }
+    }
+
+    public function downloadLogArchive(string $filename, \App\Services\ActivityLogArchiver $archiver)
+    {
+        if (!Auth::user()->isSuperAdmin()) {
+            abort(403, 'Unauthorized access.');
+        }
+
+        $path = $archiver->resolveArchivePath($filename);
+        if (!$path) {
+            abort(404, 'File arsip log tidak ditemukan.');
+        }
+
+        return response()->download($path, basename($path));
+    }
+
+    public function deleteLogArchive(string $filename, \App\Services\ActivityLogArchiver $archiver)
+    {
+        if (!Auth::user()->isSuperAdmin()) {
+            abort(403, 'Unauthorized access.');
+        }
+
+        $path = $archiver->resolveArchivePath($filename);
+        if (!$path) {
+            return redirect()->route('admin.logs.index')->with('error', 'File arsip log tidak ditemukan.');
+        }
+
+        @unlink($path);
+
+        return redirect()->route('admin.logs.index')
+            ->with('success', 'File arsip ' . basename($path) . ' berhasil dihapus dari server.');
     }
 
     public function downloadLogs(Request $request)

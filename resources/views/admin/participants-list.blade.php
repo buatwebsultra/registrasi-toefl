@@ -3,71 +3,54 @@
 @section('title', 'Daftar Peserta')
 
 @section('content')
-    <div class="row">
+    <div class="row mb-3">
         <div class="col-md-12">
-            <h1>Peserta untuk {{ $schedule->room }} - {{ $schedule->date->format('d M Y') }}</h1>
-            <a href="{{ route('admin.dashboard') }}" class="btn btn-secondary mb-3">Kembali ke Dashboard</a>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h1 class="h3 fw-bold mb-1">Peserta: {{ $schedule->room }} — {{ $schedule->date->format('d M Y') }}</h1>
+                    <p class="text-muted small mb-0">Kelola verifikasi, kehadiran, dan penilaian peserta ujian</p>
+                </div>
+                <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-secondary rounded-pill px-3">
+                    <i class="fas fa-arrow-left me-1"></i>Kembali ke Dashboard
+                </a>
+            </div>
 
             @if(request('status') === 'pending')
-                <div class="alert alert-warning mt-3 border-start border-warning border-4">
-                    <div class="d-flex align-items-center justify-content-between">
+                <div class="alert alert-warning mt-2 border-start border-warning border-4 rounded-3">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div>
                             <i class="fas fa-filter me-2"></i> Menampilkan <strong>Peserta Menunggu Validasi</strong>
                         </div>
                         <a href="{{ route('admin.participants.list', $schedule->id) }}"
-                            class="btn btn-sm btn-outline-dark">Lihat Semua Data</a>
+                            class="btn btn-sm btn-outline-dark rounded-pill">Lihat Semua Data</a>
                     </div>
                 </div>
             @endif
         </div>
     </div>
 
-    <div class="row">
+    <div class="row mb-4">
         <div class="col-md-12">
-            @if(session('success'))
-                <div class="alert alert-success">
-                    {{ session('success') }}
-                </div>
-            @endif
-
-            @if(session('error'))
-                <div class="alert alert-danger">
-                    {{ session('error') }}
-                </div>
-            @endif
-        </div>
-    </div>
-
-    <div class="row">
-        <div class="col-md-12">
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="mb-4">Detail Jadwal</h5>
-                    <div class="table-responsive">
-                        <table class="table table-borderless mb-0">
-                            <tbody>
-                                <tr>
-                                    <td class="fw-bold w-20p">Tanggal</td>
-                                    <td class="w-5p">:</td>
-                                    <td>{{ $schedule->date->format('d M Y') }}</td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold w-20p">Ruangan</td>
-                                    <td class="w-5p">:</td>
-                                    <td>{{ $schedule->room }}</td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold w-20p">Kategori</td>
-                                    <td class="w-5p">:</td>
-                                    <td>{{ $schedule->category }}</td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold w-20p">Kapasitas</td>
-                                    <td class="w-5p">:</td>
-                                    <td>{{ $schedule->used_capacity }} / {{ $schedule->capacity }}</td>
-                                </tr>
-                            </tbody>
-                        </table>
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-calendar-day text-primary me-2"></i>Detail Jadwal</h5>
+                    <div class="row g-3">
+                        <div class="col-6 col-md-3">
+                            <div class="small text-muted text-uppercase fw-bold">Tanggal</div>
+                            <div class="fw-semibold">{{ $schedule->date->format('d M Y') }}</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="small text-muted text-uppercase fw-bold">Ruangan</div>
+                            <div class="fw-semibold">{{ $schedule->room }}</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="small text-muted text-uppercase fw-bold">Kategori</div>
+                            <div class="fw-semibold">{{ $schedule->category }}</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="small text-muted text-uppercase fw-bold">Kapasitas</div>
+                            <div class="fw-semibold">{{ $schedule->used_capacity }} / {{ $schedule->capacity }}</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -77,21 +60,21 @@
     <!-- Form Pencarian NIM -->
     <div class="row mb-4">
         <div class="col-md-12">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0">Cari Peserta berdasarkan NIM / Nama</h5>
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h6 class="mb-0 fw-bold"><i class="fas fa-search text-primary me-2"></i>Cari Peserta berdasarkan NIM / Nama</h6>
                 </div>
-                <div class="card-body">
+                <div class="card-body p-4">
                     <form id="searchForm" method="GET" action="{{ route('admin.participants.list', $schedule->id) }}">
-                        <div class="row align-items-end">
-                            <div class="col-md-4">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-12 col-md-4">
                                 <label class="form-label small fw-bold text-muted text-uppercase">Cari NIM / Nama</label>
-                                <input type="text" name="search_nim" id="search_nim_input" class="form-control" 
+                                <input type="text" name="search_nim" id="search_nim_input" class="form-control"
                                     placeholder="Cari NIM atau Nama..."
-                                    value="{{ request('search_nim') }}" 
+                                    value="{{ request('search_nim') }}"
                                     autofocus>
                             </div>
-                            <div class="col-md-2">
+                            <div class="col-6 col-md-2">
                                 <label class="form-label small fw-bold text-muted text-uppercase">Urutkan</label>
                                 <select name="sort" class="form-select" onchange="this.form.submit()">
                                     <option value="seat_asc" {{ $sort === 'seat_asc' ? 'selected' : '' }}>Kursi</option>
@@ -99,7 +82,7 @@
                                     <option value="score_desc" {{ $sort === 'score_desc' ? 'selected' : '' }}>Nilai</option>
                                 </select>
                             </div>
-                            <div class="col-md-2">
+                            <div class="col-6 col-md-2">
                                 <label class="form-label small fw-bold text-muted text-uppercase">Tampilkan</label>
                                 <select name="per_page" class="form-select" onchange="this.form.submit()">
                                     <option value="10" {{ $perPage == 10 ? 'selected' : '' }}>10</option>
@@ -108,8 +91,7 @@
                                     <option value="100" {{ $perPage == 100 ? 'selected' : '' }}>100</option>
                                 </select>
                             </div>
-                            <div class="col-md-4">
-                                <label class="form-label d-none d-md-block">&nbsp;</label>
+                            <div class="col-12 col-md-4">
                                 <div class="d-flex gap-2">
                                     <button type="submit" class="btn btn-primary flex-fill">
                                         <i class="fas fa-search me-1"></i> Cari
@@ -129,36 +111,39 @@
 
     <div class="row mt-4">
         <div class="col-md-12">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h3>Peserta Terdaftar</h3>
-                @if(Auth::user()->isAdmin())
-                        <button type="button" class="btn btn-primary d-none" id="bulkValidateBtn">
-                            <i class="fas fa-check-double"></i> Validasi Nilai Terpilih
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h3 class="h4 fw-bold mb-0">Peserta Terdaftar</h3>
+                <div class="d-flex flex-wrap gap-2">
+                    @if(Auth::user()->isAdmin())
+                        <button type="button" class="btn btn-sm btn-primary d-none" id="bulkValidateBtn">
+                            <i class="fas fa-check-double me-1"></i> Validasi Nilai Terpilih
                         </button>
-                        <button type="button" class="btn btn-outline-primary" id="toggleBulkInput">
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="toggleBulkInput">
                             <i class="fas fa-edit me-1"></i> Mode Input Nilai
                         </button>
-                        <a href="{{ route('admin.schedule.participants.export', $schedule->id) }}" class="btn btn-success">
-                            <i class="fas fa-download"></i> Download Seluruh Peserta
+                        <a href="{{ route('admin.schedule.participants.export', $schedule->id) }}" class="btn btn-sm btn-success">
+                            <i class="fas fa-download me-1"></i> Export Peserta
                         </a>
-                        <a href="{{ route('admin.schedule.attendance.export', $schedule->id) }}" class="btn btn-warning text-dark">
-                            <i class="fas fa-file-excel"></i> Daftar Hadir (Excel)
+                        <a href="{{ route('admin.schedule.attendance.export', $schedule->id) }}" class="btn btn-sm btn-warning text-dark">
+                            <i class="fas fa-file-excel me-1"></i> Daftar Hadir
                         </a>
-                        <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteAllModal">
-                            <i class="fas fa-trash-alt"></i> Hapus Seluruh Peserta
+                        <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteAllModal">
+                            <i class="fas fa-trash-alt me-1"></i> Hapus Semua
                         </button>
-                    </div>
+                    @else
+                        <a href="{{ route('admin.schedule.participants.export', $schedule->id) }}" class="btn btn-sm btn-success">
+                            <i class="fas fa-download me-1"></i> Export Peserta
+                        </a>
+                    @endif
+                </div>
+            </div>
 
-                    <form id="bulkValidateForm" action="{{ route('admin.participants.score.bulk-validate') }}" method="POST"
-                        class="d-none">
-                        @csrf
-                    </form>
-                @else
-                <a href="{{ route('admin.schedule.participants.export', $schedule->id) }}" class="btn btn-success">
-                    <i class="fas fa-download"></i> Download Seluruh Peserta
-                </a>
+            @if(Auth::user()->isAdmin())
+                <form id="bulkValidateForm" action="{{ route('admin.participants.score.bulk-validate') }}" method="POST"
+                    class="d-none">
+                    @csrf
+                </form>
             @endif
-        </div>
 
         <!-- Delete All Participants Modal -->
         <div class="modal fade" id="deleteAllModal" tabindex="-1" aria-labelledby="deleteAllModalLabel" aria-hidden="true">
@@ -239,8 +224,34 @@
                                             <i class="fas fa-history me-1"></i>{{ $participant->previous_participations_count }}
                                         </span>
                                     @endif
+                                    @if($participant->hasCourseInfo())
+                                        @php
+                                            $courseBadgeClass = match($participant->course_verification_status) {
+                                                'verified' => 'bg-success text-white',
+                                                'not_found' => 'bg-danger text-white',
+                                                default => 'bg-warning text-dark',
+                                            };
+                                            $courseBadgeLabel = $participant->has_taken_course ? 'Kursus' : 'Ket.';
+                                            $courseTooltip = ($participant->has_taken_course ? '[Pernah Kursus] ' : '') . ($participant->course_notes ?: 'Klik detail untuk verifikasi');
+                                        @endphp
+                                        <span class="badge {{ $courseBadgeClass }} ms-1" style="font-size: 0.68rem;" title="{{ $courseTooltip }}">
+                                            <i class="fas fa-chalkboard-teacher me-1"></i>{{ $courseBadgeLabel }}
+                                            @if($participant->course_verification_status === 'verified')
+                                                <i class="fas fa-check ms-1"></i>
+                                            @elseif($participant->course_verification_status === 'not_found')
+                                                <i class="fas fa-times ms-1"></i>
+                                            @endif
+                                        </span>
+                                    @endif
                                 </td>
-                                <td>{{ optional($participant->studyProgram)->name ?? '-' }} {{ optional($participant->studyProgram)->level ?? '' }}</td>
+                                <td>
+                                    @if($participant->isGeneral())
+                                        <span class="badge bg-info text-dark rounded-pill">Peserta Umum</span>
+                                        <div class="small text-muted">{{ $participant->institution ?? $participant->major ?? 'Umum' }}</div>
+                                    @else
+                                        {{ optional($participant->studyProgram)->name ?? ($participant->major ?? '-') }} {{ optional($participant->studyProgram)->level ?? '' }}
+                                    @endif
+                                </td>
                                 <td>
                                     <div class="score-display">
                                         @if($participant->test_score)
@@ -322,23 +333,30 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <a href="{{ route('admin.participant.details', $participant->id) }}"
-                                        class="btn btn-info btn-sm me-1">Lihat Detail</a>
-                                    @if(Auth::user()->isSuperAdmin())
-                                        <button type="button" class="btn btn-primary btn-sm me-1 btn-reschedule" 
-                                            data-id="{{ $participant->id }}">
-                                            <i class="fas fa-calendar-alt"></i> Pindah
-                                        </button>
-                                    @endif
-                                    @if(Auth::user()->isOperator())
-                                        <button type="button" class="btn btn-warning btn-sm me-1 btn-reset-password"
-                                            data-id="{{ $participant->id }}" data-name="{{ $participant->name }}"
-                                            data-username="{{ $participant->username }}">
-                                            <i class="fas fa-key"></i> Reset
-                                        </button>
-                                        <button type="button" class="btn btn-danger btn-sm btn-delete-participant" 
-                                            data-id="{{ $participant->id }}" data-name="{{ $participant->name }}">Hapus</button>
-                                    @endif
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <a href="{{ route('admin.participant.details', $participant->id) }}"
+                                            class="btn btn-info btn-sm text-white" title="Lihat Detail">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        @if(Auth::user()->isSuperAdmin())
+                                            <button type="button" class="btn btn-primary btn-sm btn-reschedule"
+                                                data-id="{{ $participant->id }}" title="Pindah Jadwal">
+                                                <i class="fas fa-calendar-alt"></i>
+                                            </button>
+                                        @endif
+                                        @if(Auth::user()->isOperator())
+                                            <button type="button" class="btn btn-warning btn-sm btn-reset-password"
+                                                data-id="{{ $participant->id }}" data-name="{{ $participant->name }}"
+                                                data-username="{{ $participant->username }}" title="Reset Kata Sandi">
+                                                <i class="fas fa-key"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-danger btn-sm btn-delete-participant"
+                                                data-id="{{ $participant->id }}" data-name="{{ $participant->name }}"
+                                                title="Hapus Peserta">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                         @empty
@@ -469,30 +487,23 @@
                     @method('PUT')
                     <div class="modal-body">
                         <input type="hidden" name="participant_id" id="resetParticipantId">
-                        <div class="mb-4">
+                        <div class="mb-3">
                             <label class="form-label fw-bold text-muted">Peserta:</label>
                             <div class="p-3 bg-light rounded-3">
                                 <div class="fw-bold" id="resetParticipantName"></div>
                                 <div class="small text-muted">Username: <span id="resetParticipantUsername"></span></div>
                             </div>
                         </div>
-                        <div class="mb-3">
-                            <label for="new_password" class="form-label fw-bold">Kata Sandi Baru</label>
-                            <input type="password" class="form-control rounded-3" id="new_password" name="new_password"
-                                required minlength="12">
-                            <small class="text-muted">Min. 12 karakter, huruf besar, kecil, angka, spesial.</small>
-                        </div>
-                        <div class="mb-3">
-                            <label for="new_password_confirmation" class="form-label fw-bold">Konfirmasi Kata Sandi
-                                Baru</label>
-                            <input type="password" class="form-control rounded-3" id="new_password_confirmation"
-                                name="new_password_confirmation" required>
-                        </div>
+                        @include('admin.partials.interactive-password-fields', [
+                            'prefix' => 'listReset',
+                            'minLength' => 12,
+                            'strictSymbols' => true,
+                        ])
                     </div>
                     <div class="modal-footer bg-light">
                         <button type="button" class="btn btn-secondary rounded-pill px-4"
                             data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-warning rounded-pill px-4 fw-bold shadow-sm">Reset
+                        <button type="submit" class="btn btn-warning rounded-pill px-4 fw-bold shadow-sm" disabled>Reset
                             Password</button>
                     </div>
                 </form>

@@ -10,10 +10,6 @@
                 <h5 class="mb-0">Ganti Kata Sandi</h5>
             </div>
             <div class="card-body">
-                @if(session('success'))
-                    <div class="alert alert-success">{{ session('success') }}</div>
-                @endif
-
                 <form method="POST" action="{{ route('admin.change.password') }}">
                     @csrf
                     @method('PUT')

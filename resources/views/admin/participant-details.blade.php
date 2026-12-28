@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Peserta - Premium View')
+@section('title', 'Detail Peserta')
 
 @section('content')
     <style nonce="{{ $csp_nonce ?? '' }}">
@@ -18,7 +18,6 @@
 
         body {
             background-color: var(--premium-bg);
-            font-family: 'Inter', sans-serif;
         }
 
         .premium-container {
@@ -213,18 +212,6 @@
             </a>
         </div>
 
-        @if(session('success'))
-            <div class="alert alert-success rounded-3 shadow-sm mb-4 border-0 border-start border-4 border-success">
-                <i class="fas fa-check-circle me-2"></i>{{ session('success') }}
-            </div>
-        @endif
-
-        @if(session('error'))
-            <div class="alert alert-danger rounded-3 shadow-sm mb-4 border-0 border-start border-4 border-danger">
-                <i class="fas fa-exclamation-circle me-2"></i>{{ session('error') }}
-            </div>
-        @endif
-
         <!-- MAIN IDENTITY CARD -->
         <div class="identity-card">
             <!-- Header -->
@@ -258,6 +245,9 @@
                                 @elseif($participant->status === 'pending')
                                     <span class="status-badge status-pending"><i class="fas fa-clock me-1"></i> Menunggu
                                         Verifikasi</span>
+                                @elseif($participant->status === 'registered')
+                                    <span class="status-badge bg-primary bg-opacity-10 text-primary"><i class="fas fa-user-check me-1"></i>
+                                        Akun Terdaftar (Belum Daftar Tes)</span>
                                 @else
                                     <span class="status-badge status-rejected"><i class="fas fa-times-circle me-1"></i>
                                         Ditolak</span>
@@ -271,8 +261,11 @@
 
                         <div class="row">
                             <div class="col-md-6 data-group">
-                                <div class="data-label">NIM</div>
-                                <div class="data-value">{{ $participant->nim }}</div>
+                                <div class="data-label">{{ $participant->identity_label }}</div>
+                                <div class="data-value">
+                                    {{ $participant->nim }}
+                                    <span class="badge bg-{{ $participant->isGeneral() ? 'info text-dark' : 'primary' }} rounded-pill ms-1 small">{{ $participant->participant_type_label }}</span>
+                                </div>
                             </div>
                             <div class="col-md-6 data-group">
                                 <div class="data-label">Jenis Kelamin</div>
@@ -312,9 +305,18 @@
                             </div>
 
                             <div class="col-md-6 data-group">
-                                <div class="data-label">Jurusan / Prodi</div>
-                                <div class="data-value">{{ optional($participant->studyProgram)->name ?? '-' }}</div>
-                                <div class="small text-muted">{{ $participant->faculty }}</div>
+                                <div class="data-label">{{ $participant->isGeneral() ? 'Instansi / Asal' : 'Jurusan / Prodi' }}</div>
+                                @if($participant->isGeneral())
+                                    <div class="data-value">{{ $participant->institution ?? $participant->major ?? 'Umum' }}</div>
+                                    @if($participant->test_purpose)
+                                        <div class="small text-muted">Keperluan: {{ $participant->test_purpose }}</div>
+                                    @else
+                                        <div class="small text-muted">Peserta Umum</div>
+                                    @endif
+                                @else
+                                    <div class="data-value">{{ optional($participant->studyProgram)->name ?? ($participant->major ?? '-') }}</div>
+                                    <div class="small text-muted">{{ $participant->faculty }}</div>
+                                @endif
                             </div>
 
                             <div class="col-md-6 data-group">
@@ -323,6 +325,90 @@
                                     {{ $participant->payment_date ? $participant->payment_date->format('d M Y H:i') : '-' }}
                                 </div>
                             </div>
+
+                            <div class="col-12">
+                                <hr class="text-muted opacity-25">
+                            </div>
+
+                            <div class="col-12 data-group mb-0">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <div class="data-label mb-0">Riwayat Kursus &amp; Keterangan Peserta</div>
+                                    <div>
+                                        @if($participant->has_taken_course)
+                                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-2 py-1">
+                                                <i class="fas fa-chalkboard-teacher me-1"></i>Pernah Kursus
+                                            </span>
+                                        @else
+                                            <span class="badge bg-light text-muted border rounded-pill px-2 py-1">Belum Pernah Kursus</span>
+                                        @endif
+
+                                        @if($participant->course_verification_status === 'verified')
+                                            <span class="badge bg-success rounded-pill px-2 py-1 ms-1">
+                                                <i class="fas fa-check-circle me-1"></i>Benar / Terverifikasi
+                                            </span>
+                                        @elseif($participant->course_verification_status === 'not_found')
+                                            <span class="badge bg-danger rounded-pill px-2 py-1 ms-1">
+                                                <i class="fas fa-times-circle me-1"></i>Tidak Terbukti
+                                            </span>
+                                        @elseif($participant->hasCourseInfo())
+                                            <span class="badge bg-warning text-dark rounded-pill px-2 py-1 ms-1">
+                                                <i class="fas fa-clock me-1"></i>Belum Dicek Admin
+                                            </span>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                <div class="p-3 bg-light rounded-3 border small text-dark">
+                                    @if($participant->course_notes)
+                                        {{ $participant->course_notes }}
+                                    @else
+                                        <span class="text-muted fst-italic">Peserta tidak menuliskan keterangan tambahan.</span>
+                                    @endif
+
+                                    @if($participant->course_verified_at)
+                                        <div class="mt-2 pt-2 border-top text-muted" style="font-size: 0.8rem;">
+                                            <i class="fas fa-user-check me-1 text-primary"></i>
+                                            Dicek oleh <strong>{{ optional($participant->courseVerifier)->name ?? 'Admin' }}</strong>
+                                            pada {{ $participant->course_verified_at->format('d M Y H:i') }}
+                                            @if($participant->course_admin_notes)
+                                                <div class="text-dark mt-1"><strong>Catatan Admin:</strong> {{ $participant->course_admin_notes }}</div>
+                                            @endif
+                                        </div>
+                                    @endif
+                                </div>
+
+                                @if(Auth::user()->isOperator() && !Auth::user()->isProdi())
+                                    <form action="{{ route('admin.participant.verify-course', $participant->id) }}" method="POST"
+                                        class="mt-2 p-3 bg-white border rounded-3">
+                                        @csrf
+                                        @method('PUT')
+                                        <div class="small fw-bold text-primary mb-2">
+                                            <i class="fas fa-clipboard-check me-1"></i>Cek &amp; Verifikasi Kursus / Keterangan (Bisa Dicek Kapan Saja)
+                                        </div>
+                                        <div class="row g-2 align-items-end">
+                                            <div class="col-md-5">
+                                                <label class="form-label small text-muted mb-1">Hasil Pengecekan Admin</label>
+                                                <select name="course_verification_status" class="form-select form-select-sm" required>
+                                                    <option value="pending" {{ ($participant->course_verification_status ?? 'pending') === 'pending' ? 'selected' : '' }}>Belum Dicek</option>
+                                                    <option value="verified" {{ $participant->course_verification_status === 'verified' ? 'selected' : '' }}>Benar / Terverifikasi</option>
+                                                    <option value="not_found" {{ $participant->course_verification_status === 'not_found' ? 'selected' : '' }}>Tidak Terbukti / Tidak Sesuai</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-5">
+                                                <label class="form-label small text-muted mb-1">Catatan Hasil Cek (Opsional)</label>
+                                                <input type="text" name="course_admin_notes" class="form-control form-control-sm"
+                                                    value="{{ $participant->course_admin_notes }}" maxlength="1000"
+                                                    placeholder="Mis: Benar batch 2 2026 / Tidak ada di arsip">
+                                            </div>
+                                            <div class="col-md-2">
+                                                <button type="submit" class="btn btn-sm btn-primary w-100 rounded-pill">
+                                                    <i class="fas fa-save me-1"></i>Simpan
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                @endif
+                            </div>
                         </div>
                     </div>
 
@@ -330,13 +416,38 @@
                     <div class="photo-section text-center">
                         <div class="photo-frame mb-3">
                             @if($participant->photo_url)
-                                <img src="{{ $participant->photo_url }}" class="participant-photo" alt="Foto">
+                                <img src="{{ $participant->photo_url }}" class="participant-photo" alt="Foto Tampak Depan">
                             @else
                                 <div class="d-flex align-items-center justify-content-center h-100 bg-light text-muted">
                                     <i class="fas fa-user fa-3x"></i>
                                 </div>
                             @endif
                         </div>
+
+                        @if($participant->photo_left_url || $participant->photo_right_url)
+                            <div class="row g-2 mb-3 justify-content-center" style="max-width: 280px; margin: 0 auto;">
+                                @if($participant->photo_left_url)
+                                    <div class="col-6">
+                                        <a href="{{ $participant->photo_left_url }}" target="_blank" class="text-decoration-none d-block">
+                                            <div class="border rounded-3 overflow-hidden bg-light" style="aspect-ratio: 3/4;">
+                                                <img src="{{ $participant->photo_left_url }}" alt="Samping Kiri" class="w-100 h-100" style="object-fit: cover;">
+                                            </div>
+                                            <small class="text-muted fw-semibold d-block mt-1" style="font-size: 0.72rem;">Samping Kiri</small>
+                                        </a>
+                                    </div>
+                                @endif
+                                @if($participant->photo_right_url)
+                                    <div class="col-6">
+                                        <a href="{{ $participant->photo_right_url }}" target="_blank" class="text-decoration-none d-block">
+                                            <div class="border rounded-3 overflow-hidden bg-light" style="aspect-ratio: 3/4;">
+                                                <img src="{{ $participant->photo_right_url }}" alt="Samping Kanan" class="w-100 h-100" style="object-fit: cover;">
+                                            </div>
+                                            <small class="text-muted fw-semibold d-block mt-1" style="font-size: 0.72rem;">Samping Kanan</small>
+                                        </a>
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
 
                         <button type="button" class="btn btn-outline-primary btn-sm w-100 rounded-pill mb-2"
                             data-bs-toggle="modal" data-bs-target="#testInfoModal">
@@ -351,7 +462,7 @@
 
                 <!-- Footer Actions -->
                 <div class="action-bar">
-                    @if(Auth::user()->isOperator())
+                    @if(Auth::user()->isOperator() && $participant->hasTestRegistration())
                         <a href="{{ route('admin.participant.card.download', $participant->id) }}"
                             class="btn-action bg-primary text-white text-decoration-none">
                             <i class="fas fa-file-pdf"></i> Unduh Kartu PDF
@@ -376,7 +487,7 @@
                         </button>
                     @endif
 
-                    @if(Auth::user()->isSuperAdmin())
+                    @if(Auth::user()->isSuperAdmin() && $participant->hasTestRegistration())
                         <button type="button" class="btn-action bg-primary text-white btn-reschedule"
                             data-id="{{ $participant->id }}">
                             <i class="fas fa-calendar-alt"></i> Pindah Jadwal
@@ -687,78 +798,100 @@
                 </div>
             </div>
         </div>
-        <!-- Edit Participant Data Modal -->
-        <div class="modal fade" id="editParticipantDataModal" tabindex="-1" aria-labelledby="editParticipantDataModalLabel"
-            aria-hidden="true">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
-                    <div class="modal-header bg-gradient-premium border-0 text-white"
-                        style="border-radius: 20px 20px 0 0; background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);">
-                        <h5 class="modal-title fw-bold" id="editParticipantDataModalLabel">
-                            <i class="fas fa-user-edit me-2"></i>Edit Data Peserta
-                        </h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                            aria-label="Close"></button>
-                    </div>
-                    <form action="{{ route('admin.participant.update-data', $participant->id) }}" method="POST">
-                        @csrf
-                        @method('PUT')
-                        <div class="modal-body p-4">
-                            <div class="row g-3">
-                                <div class="col-md-12">
-                                    <label class="form-label fw-bold text-muted small text-uppercase">Nama Lengkap</label>
-                                    <input type="text" class="form-control rounded-3" name="name"
-                                        value="{{ $participant->name }}" required>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label fw-bold text-muted small text-uppercase">Jenis Kelamin</label>
-                                    <select class="form-select rounded-3" name="gender" required>
-                                        <option value="male" {{ $participant->gender == 'male' ? 'selected' : '' }}>Laki-laki
-                                        </option>
-                                        <option value="female" {{ $participant->gender == 'female' ? 'selected' : '' }}>
-                                            Perempuan</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label fw-bold text-muted small text-uppercase">Nomor WhatsApp</label>
-                                    <input type="text" class="form-control rounded-3" name="phone"
-                                        value="{{ $participant->phone }}" required>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label fw-bold text-muted small text-uppercase">Tempat Lahir</label>
-                                    <input type="text" class="form-control rounded-3" name="birth_place"
-                                        value="{{ $participant->birth_place }}" required>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label fw-bold text-muted small text-uppercase">Tanggal Lahir</label>
-                                    <input type="date" class="form-control rounded-3" name="birth_date"
-                                        value="{{ $participant->birth_date ? $participant->birth_date->format('Y-m-d') : '' }}"
-                                        required>
-                                </div>
-                                <div class="col-md-12">
-                                    <label class="form-label fw-bold text-muted small text-uppercase">Email</label>
-                                    <input type="email" class="form-control rounded-3" name="email"
-                                        value="{{ $participant->email }}" required>
+    </div>
+@endsection
+
+@section('modals')
+    <!-- Edit Participant Data Modal -->
+    <div class="modal fade" id="editParticipantDataModal" tabindex="-1" aria-labelledby="editParticipantDataModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+                <div class="modal-header bg-gradient-premium border-0 text-white"
+                    style="border-radius: 20px 20px 0 0; background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);">
+                    <h5 class="modal-title fw-bold" id="editParticipantDataModalLabel">
+                        <i class="fas fa-user-edit me-2"></i>Edit Data Peserta
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <form action="{{ route('admin.participant.update-data', $participant->id) }}" method="POST">
+                    @csrf
+                    @method('PUT')
+                    <div class="modal-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold text-muted small text-uppercase">Nama Lengkap</label>
+                                <input type="text" class="form-control rounded-3" name="name"
+                                    value="{{ $participant->name }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-muted small text-uppercase">Jenis Kelamin</label>
+                                <select class="form-select rounded-3" name="gender" required>
+                                    <option value="male" {{ $participant->gender == 'male' ? 'selected' : '' }}>Laki-laki
+                                    </option>
+                                    <option value="female" {{ $participant->gender == 'female' ? 'selected' : '' }}>
+                                        Perempuan</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-muted small text-uppercase">Nomor WhatsApp</label>
+                                <input type="text" class="form-control rounded-3" name="phone"
+                                    value="{{ $participant->phone }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-muted small text-uppercase">Tempat Lahir</label>
+                                <input type="text" class="form-control rounded-3" name="birth_place"
+                                    value="{{ $participant->birth_place }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-muted small text-uppercase">Tanggal Lahir</label>
+                                <input type="date" class="form-control rounded-3" name="birth_date"
+                                    value="{{ $participant->birth_date ? $participant->birth_date->format('Y-m-d') : '' }}"
+                                    required>
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold text-muted small text-uppercase">Email</label>
+                                <input type="email" class="form-control rounded-3" name="email"
+                                    value="{{ $participant->email }}" required>
+                            </div>
+                            <div class="col-md-12">
+                                <hr class="my-1 opacity-25">
+                                <label class="form-label fw-bold text-muted small text-uppercase d-block mt-2">Riwayat Kursus</label>
+                                <div class="d-flex gap-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="has_taken_course" id="edit_course_no" value="0"
+                                            {{ !$participant->has_taken_course ? 'checked' : '' }}>
+                                        <label class="form-check-label" for="edit_course_no">Belum Pernah</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="has_taken_course" id="edit_course_yes" value="1"
+                                            {{ $participant->has_taken_course ? 'checked' : '' }}>
+                                        <label class="form-check-label fw-semibold text-primary" for="edit_course_yes">Pernah Kursus</label>
+                                    </div>
                                 </div>
                             </div>
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold text-muted small text-uppercase">Keterangan Kursus / Tambahan Peserta</label>
+                                <textarea class="form-control rounded-3" name="course_notes" rows="2" maxlength="1000"
+                                    placeholder="Keterangan kursus / catatan tambahan peserta (opsional)">{{ $participant->course_notes }}</textarea>
+                            </div>
                         </div>
-                        <div class="modal-footer border-0 p-4">
-                            <button type="button" class="btn btn-light rounded-pill px-4"
-                                data-bs-dismiss="modal">Batal</button>
-                            <button type="submit" class="btn btn-primary rounded-pill px-4 shadow">Simpan Perubahan</button>
-                        </div>
-                    </form>
-                </div>
+                    </div>
+                    <div class="modal-footer border-0 p-4">
+                        <button type="button" class="btn btn-light rounded-pill px-4"
+                            data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 shadow">Simpan Perubahan</button>
+                    </div>
+                </form>
             </div>
         </div>
-
-        @include('admin.partials.modals-participant-details')
-        @if(Auth::user()->isSuperAdmin())
-            @include('admin.partials.modal-reschedule')
-        @endif
-
     </div>
 
+    @include('admin.partials.modals-participant-details')
+    @if(Auth::user()->isSuperAdmin())
+        @include('admin.partials.modal-reschedule')
+    @endif
 @endsection
 
 @section('scripts')

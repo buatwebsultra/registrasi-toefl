@@ -128,6 +128,7 @@ class FacultyController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'level' => 'required|string|max:255',
+            'nim_prefix' => 'nullable|string|max:50',
             'passing_grade' => 'required|integer|min:0|max:677',
             'faculty_id' => 'required|exists:faculties,id',
         ]);
@@ -136,9 +137,12 @@ class FacultyController extends Controller
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
+        $nimPrefix = strtoupper(preg_replace('/\s+/', '', (string) $request->input('nim_prefix', '')));
+
         StudyProgram::create([
             'name' => $request->name,
             'level' => $request->level,
+            'nim_prefix' => $nimPrefix !== '' ? $nimPrefix : null,
             'passing_grade' => $request->passing_grade,
             'faculty_id' => $request->faculty_id,
         ]);
@@ -162,6 +166,7 @@ class FacultyController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'level' => 'required|string|max:255',
+            'nim_prefix' => 'nullable|string|max:50',
             'passing_grade' => 'required|integer|min:0|max:677',
             'faculty_id' => 'required|exists:faculties,id',
         ]);
@@ -170,9 +175,12 @@ class FacultyController extends Controller
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
+        $nimPrefix = strtoupper(preg_replace('/\s+/', '', (string) $request->input('nim_prefix', '')));
+
         $studyProgram->update([
             'name' => $request->name,
             'level' => $request->level,
+            'nim_prefix' => $nimPrefix !== '' ? $nimPrefix : null,
             'passing_grade' => $request->passing_grade,
             'faculty_id' => $request->faculty_id,
         ]);

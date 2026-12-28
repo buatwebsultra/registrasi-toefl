@@ -17,8 +17,9 @@
         content: '';
         position: absolute;
         inset: 0;
-        background-image: url('https://www.transparenttextures.com/patterns/cubes.png');
-        opacity: 0.1;
+        background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+        background-size: 18px 18px;
+        opacity: 0.45;
         pointer-events: none;
     }
 
@@ -228,30 +229,6 @@
 
             <!-- Content Area -->
             <div class="col-lg-8">
-                <!-- Alerts -->
-                @if(session('success'))
-                    <div class="alert alert-success border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
-                        <i class="fas fa-check-circle me-3"></i>
-                        <div>{{ session('success') }}</div>
-                    </div>
-                @endif
-
-                @if(session('error') || $errors->any())
-                    <div class="alert alert-danger border-0 shadow-sm mb-4" role="alert">
-                        <div class="d-flex align-items-center mb-2">
-                            <i class="fas fa-exclamation-triangle me-3"></i>
-                            <div class="fw-bold">{{ session('error') ?? 'Terdapat kesalahan input:' }}</div>
-                        </div>
-                        @if($errors->any())
-                            <ul class="mb-0 small">
-                                @foreach ($errors->all() as $error)
-                                    <li>{{ $error }}</li>
-                                @endforeach
-                            </ul>
-                        @endif
-                    </div>
-                @endif
-
                 <!-- Personal Info Card -->
                 <div id="personal-info" class="premium-card">
                     <div class="card-header">
@@ -317,33 +294,24 @@
                             @method('PUT')
 
                             <div class="mb-3">
-                                <label class="form-label">Password Saat Ini</label>
+                                <label class="form-label fw-bold">Password Saat Ini <span class="text-danger">*</span></label>
                                 <div class="input-group">
-                                    <span class="input-group-text"><i class="fas fa-lock"></i></span>
-                                    <input type="password" name="current_password" class="form-control" required>
+                                    <span class="input-group-text bg-light text-muted"><i class="fas fa-lock"></i></span>
+                                    <input type="password" name="current_password" class="form-control" required autocomplete="current-password">
                                 </div>
                             </div>
 
-                            <div class="row g-3">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Password Baru</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="fas fa-shield-alt"></i></span>
-                                        <input type="password" name="new_password" class="form-control" required placeholder="Min. 8 karakter">
-                                    </div>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Konfirmasi Password</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="fas fa-check-shield"></i></span>
-                                        <input type="password" name="new_password_confirmation" class="form-control" required>
-                                    </div>
-                                </div>
-                            </div>
+                            @include('admin.partials.interactive-password-fields', [
+                                'prefix' => 'adminProfilePw',
+                                'minLength' => 8,
+                                'strictSymbols' => true,
+                                'passwordLabel' => 'Password Baru',
+                                'confirmLabel' => 'Konfirmasi Password Baru',
+                            ])
 
                             <hr class="my-4">
                             <div class="text-end">
-                                <button type="submit" class="btn btn-dark px-4 py-2 border-radius-lg fw-bold shadow-sm">
+                                <button type="submit" class="btn btn-dark px-4 py-2 border-radius-lg fw-bold shadow-sm" disabled>
                                     <i class="fas fa-sync-alt me-2"></i> Perbarui Password
                                 </button>
                             </div>

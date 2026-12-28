@@ -250,13 +250,13 @@
 
         <main class="card-body-content">
             <div class="status-header">
-                <div class="verified-badge {{ $participant->passed ? 'badge-passed' : 'badge-failed' }}">
-                    <i class="fas {{ $participant->passed ? 'fa-check-double' : 'fa-exclamation-triangle' }}"></i>
-                    {{ $participant->passed ? 'Sertifikat Terverifikasi' : 'Hasil Tes Terverifikasi' }}
+                <div class="verified-badge badge-passed">
+                    <i class="fas fa-check-double"></i>
+                    Sertifikat Terverifikasi
                 </div>
 
                 <h1 class="participant-name">{{ $participant->name }}</h1>
-                <p class="participant-nim">NIM: {{ $participant->nim }}</p>
+                <p class="participant-nim">{{ $participant->identity_label }}: {{ $participant->nim }}</p>
             </div>
 
             <div class="score-display">
@@ -266,20 +266,14 @@
 
             <div class="info-grid">
                 <div class="info-row">
-                    <span class="info-label">Program Studi</span>
+                    <span class="info-label">{{ $participant->isGeneral() ? 'Instansi / Asal' : 'Program Studi' }}</span>
                     <span class="info-value">
-                        {{ $participant->studyProgram ? $participant->studyProgram->name : ($participant->major ?? '-') }}
+                        {{ $participant->isGeneral() ? ($participant->institution ?? $participant->major ?? 'Umum') : ($participant->studyProgram ? $participant->studyProgram->name : ($participant->major ?? '-')) }}
                     </span>
                 </div>
                 <div class="info-row">
                     <span class="info-label">Tanggal Ujian</span>
                     <span class="info-value">{{ $participant->schedule->date->format('d F Y') }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Status Kelulusan</span>
-                    <span class="info-value {{ $participant->passed ? 'text-passed' : 'text-failed' }}">
-                        {{ $participant->passed ? 'LULUS (PASS)' : 'TIDAK LULUS (FAILED)' }}
-                    </span>
                 </div>
                 <div class="info-row">
                     <span class="info-label">Masa Berlaku</span>

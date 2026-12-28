@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 
 <head>
     <meta charset="UTF-8">
@@ -24,10 +24,34 @@
     <style nonce="{{ $csp_nonce ?? '' }}">
         body {
             font-family: 'Outfit', sans-serif;
-            padding-top: 56px;
+            padding-top: 72px;
             background: radial-gradient(circle at top right, #f8fbff, #e9f0f7);
             min-height: 100vh;
             color: #2d3748;
+            display: flex;
+            flex-direction: column;
+        }
+
+        body.no-header {
+            padding-top: 0 !important;
+        }
+
+        .app-shell-inner {
+            width: 100%;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+
+        .main-content-wrapper {
+            flex: 1 0 auto;
+            width: 100%;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 1.5rem 1rem 2.5rem;
         }
 
         h1,
@@ -195,6 +219,153 @@
             gap: 1.5rem !important;
         }
 
+        @media (max-width: 768px) {
+            .grid-4-1 {
+                grid-template-columns: 1fr !important;
+            }
+        }
+
+        /* Shared design-system utilities (replaces unloaded Tailwind/Animate.css classes) */
+        .fw-extrabold {
+            font-weight: 800 !important;
+        }
+
+        .bg-opacity-5 {
+            --bs-bg-opacity: 0.05;
+        }
+
+        .text-indigo-600 {
+            color: #4f46e5 !important;
+        }
+
+        .transition-all {
+            transition: all 0.2s ease-in-out !important;
+        }
+
+        .border-radius-lg {
+            border-radius: 0.5rem !important;
+        }
+
+        @media (min-width: 768px) {
+            .border-end-md {
+                border-right: 1px solid #e2e8f0 !important;
+            }
+        }
+
+        .btn-master-link {
+            transition: all 0.2s ease;
+            background-color: #ffffff;
+        }
+
+        .btn-master-link:hover {
+            background-color: #f8fafc !important;
+            border-color: #cbd5e1 !important;
+            transform: translateX(3px);
+        }
+
+        /* Subtle native CSS animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes subtlePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .animate__animated {
+            animation-duration: 0.4s;
+            animation-fill-mode: backwards;
+        }
+
+        .animate__fadeIn {
+            animation-name: fadeIn;
+        }
+
+        .animate__fadeInDown {
+            animation-name: fadeInDown;
+        }
+
+        .animate__pulse {
+            animation-name: subtlePulse;
+        }
+
+        /* Consistent auth & modern cards */
+        .auth-card {
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-radius: 1.25rem;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.08);
+            overflow: hidden;
+            background: #ffffff;
+        }
+
+        .auth-card-header {
+            background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%);
+            color: #ffffff;
+            padding: 2rem 2rem 1.75rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .navbar.app-navbar {
+            width: 100%;
+            min-height: 68px;
+            padding-top: 0.65rem;
+            padding-bottom: 0.65rem;
+        }
+
+        .navbar.app-navbar .navbar-brand {
+            font-size: 1.125rem;
+            letter-spacing: -0.01em;
+        }
+
+        .navbar .nav-link {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.92) !important;
+            padding: 0.5rem 0.95rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .navbar .nav-link:hover,
+        .navbar .nav-link.active {
+            color: #ffffff !important;
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .navbar .nav-btn {
+            font-size: 0.92rem;
+            padding: 0.45rem 1.1rem;
+        }
+
+        .app-footer {
+            width: 100%;
+            font-size: 0.9375rem;
+            line-height: 1.65;
+            flex-shrink: 0;
+        }
+
+        .app-footer a {
+            transition: color 0.2s ease, opacity 0.2s ease;
+        }
+
+        .app-footer a:hover {
+            opacity: 1 !important;
+            color: #ffffff !important;
+        }
+
+        .bg-pattern-subtle {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
         .bg-teal-200 {
             background-color: #99f6e4 !important;
         }
@@ -292,63 +463,9 @@
             border-radius: 4px;
         }
 
-        /* Round the corners of the footer to match design */
-        .footer.rounded {
-            border-radius: 1.5rem 1.5rem 0 0 !important;
-            overflow: hidden;
-        }
-
         /* Smooth scroll behavior */
         html {
             scroll-behavior: smooth;
-        }
-
-        /* Round the corners of the header to match footer */
-        .navbar.rounded {
-            border-radius: 0.5rem !important;
-            overflow: hidden;
-        }
-
-        /* Make navbar width match footer width exactly */
-        .navbar.fixed-top.navbar-aligned {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            width: auto;
-            margin: 0 auto;
-            max-width: 100%;
-        }
-
-        /* Use the same container widths as Bootstrap for consistency with footer */
-        @media (min-width: 576px) {
-            .navbar.fixed-top.navbar-aligned {
-                max-width: 540px;
-            }
-        }
-
-        @media (min-width: 768px) {
-            .navbar.fixed-top.navbar-aligned {
-                max-width: 720px;
-            }
-        }
-
-        @media (min-width: 992px) {
-            .navbar.fixed-top.navbar-aligned {
-                max-width: 960px;
-            }
-        }
-
-        @media (min-width: 1200px) {
-            .navbar.fixed-top.navbar-aligned {
-                max-width: 1140px;
-            }
-        }
-
-        @media (min-width: 1400px) {
-            .navbar.fixed-top.navbar-aligned {
-                max-width: 1320px;
-            }
         }
 
         .step-number-container {
@@ -376,174 +493,277 @@
     </style>
 </head>
 
-<body class="@yield('body-class')">
-    <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top navbar-aligned rounded-custom">
-        <div class="container-fluid px-3">
-            <a class="navbar-brand d-flex align-items-center" href="{{ url('/') }}">
-                <img src="{{ asset('logo-uho-diktisaintek-text-biru.png') }}" alt="Logo UHO dan Diktisaintek"
-                    class="me-3 navbar-logo">
-                <span>SIPENA UPA BAHASA UHO</span>
+<body class="@yield('body-class') @hasSection('hide-header') no-header @endif">
+    @unless(View::hasSection('hide-header'))
+    <!-- Full-Width Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top app-navbar shadow-sm">
+        <div class="app-shell-inner d-flex flex-wrap align-items-center justify-content-between">
+            <a class="navbar-brand d-flex align-items-center fw-bold" href="{{ url('/') }}">
+                <img src="{{ asset('logo-uho-diktisaintek-text-putih.png') }}" alt="Logo UHO dan Diktisaintek"
+                    class="me-2 me-sm-3 navbar-logo">
+                <span class="d-none d-sm-inline">SIPENA UPA BAHASA UHO</span>
+                <span class="d-inline d-sm-none">SIPENA UHO</span>
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                aria-controls="navbarNav" aria-expanded="false" aria-label="Buka menu navigasi">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-1 gap-lg-2 py-2 py-lg-0">
                     @if(Auth::guard('web')->check())
                         <li class="nav-item">
                             @if(Auth::user()->role === 'prodi')
-                                <a class="nav-link" href="{{ route('prodi.dashboard') }}">Dashboard Prodi</a>
+                                <a class="nav-link {{ request()->routeIs('prodi.dashboard') ? 'active' : '' }}"
+                                    href="{{ route('prodi.dashboard') }}">
+                                    <i class="fas fa-university me-1"></i>Dashboard Prodi
+                                </a>
                             @else
-                                <a class="nav-link" href="{{ route('admin.dashboard') }}">Dashboard Admin</a>
+                                <a class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}"
+                                    href="{{ route('admin.dashboard') }}">
+                                    <i class="fas fa-tachometer-alt me-1"></i>Dashboard Admin
+                                </a>
                             @endif
                         </li>
                         @if(Auth::user()->isAdmin())
                             <li class="nav-item">
-                                <a class="nav-link" href="{{ route('admin.settings.certificate') }}">Pengaturan Sertifikat</a>
+                                <a class="nav-link {{ request()->routeIs('admin.settings.certificate') ? 'active' : '' }}"
+                                    href="{{ route('admin.settings.certificate') }}">
+                                    <i class="fas fa-certificate me-1"></i>Pengaturan Sertifikat
+                                </a>
                             </li>
                         @endif
                         <li class="nav-item">
-                            <a class="nav-link" href="{{ route('admin.profile') }}">Profil</a>
+                            <a class="nav-link {{ request()->routeIs('admin.profile') ? 'active' : '' }}"
+                                href="{{ route('admin.profile') }}">
+                                <i class="fas fa-user-circle me-1"></i>Profil
+                            </a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-danger" href="#" id="btn-logout-nav">
+                        <li class="nav-item ms-lg-1 mt-2 mt-lg-0">
+                            <a class="btn btn-light nav-btn text-danger fw-semibold rounded-pill w-100 w-lg-auto" href="#"
+                                id="btn-logout-nav">
                                 <i class="fas fa-sign-out-alt me-1"></i>Keluar
                             </a>
                             <form id="logout-form-nav" action="{{ route('admin.logout') }}" method="POST" class="d-none">
                                 @csrf
                             </form>
                         </li>
+                    @elseif(session('participant_id'))
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->is('/') ? 'active' : '' }}" href="{{ url('/') }}">Beranda</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('participant.dashboard') ? 'active' : '' }}"
+                                href="{{ route('participant.dashboard', session('participant_id')) }}">
+                                <i class="fas fa-id-badge me-1"></i>Dashboard Saya
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('participant.test.register.form') ? 'active' : '' }}"
+                                href="{{ route('participant.test.register.form', session('participant_id')) }}">
+                                <i class="fas fa-calendar-check me-1"></i>Daftar Tes
+                            </a>
+                        </li>
+                        <li class="nav-item ms-lg-1 mt-2 mt-lg-0">
+                            <a class="btn btn-light nav-btn text-danger fw-semibold rounded-pill w-100 w-lg-auto" href="#"
+                                id="btn-logout-participant-nav">
+                                <i class="fas fa-sign-out-alt me-1"></i>Keluar
+                            </a>
+                            <form id="logout-form-participant-nav" action="{{ route('participant.logout') }}" method="POST"
+                                class="d-none">
+                                @csrf
+                            </form>
+                        </li>
+                    @elseif(request()->routeIs('admin.login*'))
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url('/') }}">Beranda</a>
+                        </li>
+                        <li class="nav-item ms-lg-1 mt-2 mt-lg-0">
+                            <a class="btn btn-outline-light nav-btn rounded-pill fw-semibold w-100 w-lg-auto"
+                                href="{{ route('participant.login') }}">
+                                <i class="fas fa-user-graduate me-1"></i>Masuk sebagai Peserta
+                            </a>
+                        </li>
+                    @else
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->is('/') ? 'active' : '' }}" href="{{ url('/') }}">Beranda</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url('/#jadwal-ujian') }}">Jadwal</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url('/#panduan-pendaftaran') }}">Panduan</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url('/#faq') }}">FAQ</a>
+                        </li>
+                        <li class="nav-item ms-lg-1 mt-2 mt-lg-0">
+                            <a class="btn btn-outline-light nav-btn rounded-pill fw-semibold w-100 w-lg-auto"
+                                href="{{ route('participant.login') }}">
+                                <i class="fas fa-sign-in-alt me-1"></i>Portal Peserta
+                            </a>
+                        </li>
+                        <li class="nav-item mt-2 mt-lg-0">
+                            <a class="btn btn-light nav-btn text-primary rounded-pill fw-bold w-100 w-lg-auto"
+                                href="{{ route('participant.register.form') }}">
+                                <i class="fas fa-user-plus me-1"></i>Buat Akun
+                            </a>
+                        </li>
                     @endif
                 </ul>
             </div>
         </div>
     </nav>
+    @endunless
 
     <!-- Main Content Container -->
-    <div class="container mt-4">
-        <main>
-            @if(session('success'))
-                <div class="alert alert-success alert-dismissible fade show" role="alert">
-                    {{ session('success') }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            @endif
+    <main class="main-content-wrapper @hasSection('hide-header') d-flex flex-column justify-content-center @endif">
+        @if(session('success') && !session('account_details'))
+            <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 rounded-3" role="alert">
+                <i class="fas fa-check-circle me-2"></i>{{ session('success') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+            </div>
+        @endif
 
+        @unless(View::hasSection('hide-global-alerts'))
             @if(session('error'))
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    {{ session('error') }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0 rounded-3" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>{{ session('error') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
                 </div>
             @endif
 
             @if ($errors->any())
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    <ul class="mb-0">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0 rounded-3" role="alert">
+                    <div class="d-flex align-items-start">
+                        <i class="fas fa-exclamation-triangle me-2 mt-1"></i>
+                        <div>
+                            <strong class="d-block mb-1">Periksa kembali data yang Anda masukkan:</strong>
+                            <ul class="mb-0 ps-3">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
                 </div>
             @endif
+        @endunless
 
-            @yield('content')
-        </main>
+        @yield('content')
+    </main>
 
-        <!-- Footer -->
-        <footer class="footer bg-dark text-white mt-5 pt-5 pb-4 rounded">
-            <div class="row g-3 px-3">
-                <!-- Information Section -->
-                <div class="col-md-4">
-                    <div class="mb-3">
-                        <img src="{{ asset('logo-uho-diktisaintek-text-putih.png') }}" alt="Logo UHO dan Diktisaintek"
-                            class="mb-2 footer-logo">
-                    </div>
-                    <p class="text-light mb-3">
-                        Sistem Informasi Pelayanan Bahasa (SIPENA) UHO Kendari.
-                        Platform layanan bahasa yang mudah, cepat, dan aman.
+    <!-- Full-Width Footer -->
+    @unless(View::hasSection('hide-footer'))
+    @hasSection('minimal-footer')
+        <footer class="app-footer bg-dark text-white py-4 mt-auto">
+            <div class="app-shell-inner">
+                <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-3">
+                    <p class="mb-0 text-light opacity-75 text-center text-md-start">
+                        &copy; {{ date('Y') }} SIPENA UPA Bahasa — Universitas Halu Oleo. Hak Cipta Dilindungi.
                     </p>
-                    <div>
-                        <a href="#" class="text-light me-3"><i class="fab fa-facebook fa-lg"></i></a>
-                        <a href="#" class="text-light me-3"><i class="fab fa-twitter fa-lg"></i></a>
-                        <a href="#" class="text-light me-3"><i class="fab fa-instagram fa-lg"></i></a>
-                        <a href="#" class="text-light"><i class="fab fa-linkedin fa-lg"></i></a>
+                    <div class="d-flex flex-wrap align-items-center justify-content-center gap-3">
+                        <a href="https://wa.me/6281392955256" target="_blank" rel="noopener noreferrer"
+                            class="text-light opacity-75 text-decoration-none">
+                            <i class="fab fa-whatsapp text-success me-1"></i>Help Desk: +6281392955256
+                        </a>
+                        <span class="text-secondary d-none d-sm-inline">|</span>
+                        <a href="mailto:upabahasa@uho.ac.id" class="text-light opacity-75 text-decoration-none">
+                            <i class="fas fa-envelope text-primary me-1"></i>upabahasa@uho.ac.id
+                        </a>
                     </div>
-                </div>
-
-                <!-- Quick Links Section -->
-                <div class="col-md-4">
-                    <h5 class="fw-bold mb-3 text-light">Tautan Cepat</h5>
-                    <div class="row">
-                        <div class="col-md-6">
-                            <ul class="list-unstyled mb-0">
-                                <li class="mb-1"><a href="{{ url('/') }}"
-                                        class="text-light text-decoration-none">Beranda</a></li>
-                                <li class="mb-1"><a href="{{ route('participant.register.form') }}"
-                                        class="text-light text-decoration-none">Pendaftaran</a></li>
-                                <li class="mb-1"><a href="{{ route('participant.login') }}"
-                                        class="text-light text-decoration-none">Login Peserta</a></li>
-                            </ul>
-                        </div>
-                        <div class="col-md-6">
-                            <ul class="list-unstyled mb-0">
-                                <li class="mb-1"><a href="{{ url('/#jadwal-ujian') }}"
-                                        class="text-light text-decoration-none">Jadwal Ujian</a>
-                                </li>
-                                <li class="mb-1"><a href="{{ url('/#panduan-pendaftaran') }}"
-                                        class="text-light text-decoration-none">Cara
-                                        Pendaftaran</a></li>
-                                <li class="mb-1"><a href="{{ url('/#galeri-kegiatan') }}"
-                                        class="text-light text-decoration-none">Galeri</a></li>
-                                <li class="mb-1"><a href="{{ url('/#kontak') }}"
-                                        class="text-light text-decoration-none">Kontak</a></li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Contact Information Section -->
-                <div class="col-md-4" id="kontak">
-                    <h5 class="fw-bold mb-3 text-light">Kontak</h5>
-                    <ul class="list-unstyled mb-0">
-                        <li class="mb-2">
-                            <i class="fas fa-map-marker-alt text-primary me-2"></i>
-                            <span class="text-light">Kampus Universitas Halu Oleo, Anduonohu, Kendari, Sulawesi
-                                Tenggara</span>
-                        </li>
-                        <li class="mb-2">
-                            <i class="fab fa-whatsapp text-primary me-2"></i>
-                            <span class="text-light">Help Desk: +6281392955256 <small>(WhatsApp Only)</small></span>
-                        </li>
-                        <li class="mb-2">
-                            <i class="fas fa-envelope text-primary me-2"></i>
-                            <span class="text-light">upabahasa@uho.ac.id</span>
-                        </li>
-                        <li class="mb-2">
-                            <i class="fas fa-clock text-primary me-2"></i>
-                            <span class="text-light">Senin - Jumat: 09:00 - 15:00 WITA</span>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-
-            <hr class="my-3 bg-secondary">
-
-            <div class="row align-items-center px-3">
-                <div class="col-md-6">
-                    <p class="mb-0 text-light">
-                        &copy; {{ date('Y') }} Sistem Informasi Pelayanan Bahasa UHO (SIPENA) - Universitas Halu Oleo.
-                        Hak Cipta Dilindungi.
-                    </p>
-                </div>
-                <div class="col-md-6 text-md-end">
-                    <a href="#" class="text-light text-decoration-none me-3">Kebijakan Privasi</a>
-                    <a href="#" class="text-light text-decoration-none">Syarat & Ketentuan</a>
                 </div>
             </div>
         </footer>
-    </div>
+    @else
+        <footer class="app-footer bg-dark text-white mt-5 pt-5 pb-4">
+            <div class="app-shell-inner">
+                <div class="row g-4">
+                    <!-- Information Section -->
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <img src="{{ asset('logo-uho-diktisaintek-text-putih.png') }}" alt="Logo UHO dan Diktisaintek"
+                                class="mb-2 footer-logo">
+                        </div>
+                        <p class="text-light opacity-75 mb-0">
+                            Sistem Informasi Pelayanan Bahasa (SIPENA) UPA Bahasa Universitas Halu Oleo Kendari.
+                            Platform pendaftaran dan verifikasi tes TOEFL yang mudah, cepat, dan aman.
+                        </p>
+                    </div>
+
+                    <!-- Quick Links Section -->
+                    <div class="col-md-4">
+                        <h5 class="fw-bold mb-3 text-light">Tautan Cepat</h5>
+                        <div class="row">
+                            <div class="col-6">
+                                <ul class="list-unstyled mb-0">
+                                    <li class="mb-2"><a href="{{ url('/') }}"
+                                            class="text-light opacity-75 text-decoration-none">Beranda</a></li>
+                                    <li class="mb-2"><a href="{{ route('participant.register.form') }}"
+                                            class="text-light opacity-75 text-decoration-none">Pendaftaran</a></li>
+                                    <li class="mb-2"><a href="{{ route('participant.login') }}"
+                                            class="text-light opacity-75 text-decoration-none">Login Peserta</a></li>
+                                </ul>
+                            </div>
+                            <div class="col-6">
+                                <ul class="list-unstyled mb-0">
+                                    <li class="mb-2"><a href="{{ url('/#jadwal-ujian') }}"
+                                            class="text-light opacity-75 text-decoration-none">Jadwal Ujian</a></li>
+                                    <li class="mb-2"><a href="{{ url('/#panduan-pendaftaran') }}"
+                                            class="text-light opacity-75 text-decoration-none">Cara Pendaftaran</a></li>
+                                    <li class="mb-2"><a href="{{ url('/#faq') }}"
+                                            class="text-light opacity-75 text-decoration-none">FAQ</a></li>
+                                    <li class="mb-2"><a href="{{ url('/#kontak') }}"
+                                            class="text-light opacity-75 text-decoration-none">Kontak</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contact Information Section -->
+                    <div class="col-md-4" id="kontak">
+                        <h5 class="fw-bold mb-3 text-light">Kontak</h5>
+                        <ul class="list-unstyled mb-0">
+                            <li class="mb-2 d-flex align-items-start">
+                                <i class="fas fa-map-marker-alt text-primary me-2 mt-1"></i>
+                                <span class="text-light opacity-75">Kampus Universitas Halu Oleo, Anduonohu, Kendari, Sulawesi
+                                    Tenggara</span>
+                            </li>
+                            <li class="mb-2 d-flex align-items-center">
+                                <i class="fab fa-whatsapp text-success me-2"></i>
+                                <a href="https://wa.me/6281392955256" target="_blank" rel="noopener noreferrer"
+                                    class="text-light opacity-75 text-decoration-none">
+                                    Help Desk: +6281392955256 <small>(WhatsApp Only)</small>
+                                </a>
+                            </li>
+                            <li class="mb-2 d-flex align-items-center">
+                                <i class="fas fa-envelope text-primary me-2"></i>
+                                <a href="mailto:upabahasa@uho.ac.id" class="text-light opacity-75 text-decoration-none">
+                                    upabahasa@uho.ac.id
+                                </a>
+                            </li>
+                            <li class="mb-2 d-flex align-items-center">
+                                <i class="fas fa-clock text-primary me-2"></i>
+                                <span class="text-light opacity-75">Senin - Jumat: 09:00 - 15:00 WITA</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <hr class="my-4 bg-secondary">
+
+                <div class="row align-items-center">
+                    <div class="col-12 text-center text-md-start">
+                        <p class="mb-0 text-light opacity-75">
+                            &copy; {{ date('Y') }} Sistem Informasi Pelayanan Bahasa UHO (SIPENA) - Universitas Halu Oleo.
+                            Hak Cipta Dilindungi.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    @endif
+    @endunless
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
@@ -560,11 +780,19 @@
                 });
             }
 
+            const logoutParticipantNavBtn = document.getElementById('btn-logout-participant-nav');
+            if (logoutParticipantNavBtn) {
+                logoutParticipantNavBtn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    document.getElementById('logout-form-participant-nav').submit();
+                });
+            }
+
             // Initialize AOS
             if (typeof AOS !== 'undefined') {
                 AOS.init({
-                    duration: 800,
-                    easing: 'ease-in-out',
+                    duration: 500,
+                    easing: 'ease-out',
                     once: true,
                     mirror: false
                 });
