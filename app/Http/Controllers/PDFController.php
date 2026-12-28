@@ -35,7 +35,7 @@ class PDFController extends Controller
 
         // Restrict access if participant has failed
         if ($participant->test_score !== null && !$participant->passed && !$isOperator) {
-            abort(403, 'Kartu ujian tidak tersedia untuk peserta yang tidak lulus.');
+            abort(403, 'Kartu ujian tidak lagi tersedia karena tes pada jadwal ini telah selesai dinilai.');
         }
 
         $verificationUrl = route('participant.card.show', ['id' => $participant->id, 'token' => $participant->verification_token]);
@@ -68,7 +68,7 @@ class PDFController extends Controller
 
         // Restrict access if participant has failed
         if ($participant->test_score !== null && !$participant->passed && !$isOperator) {
-            abort(403, 'Kartu ujian tidak tersedia untuk peserta yang tidak lulus.');
+            abort(403, 'Kartu ujian tidak lagi tersedia karena tes pada jadwal ini telah selesai dinilai.');
         }
 
         $verificationUrl = route('participant.card.show', ['id' => $participant->id, 'token' => $participant->verification_token]);
@@ -208,7 +208,7 @@ class PDFController extends Controller
         // For participants, they must also pass and the score must be validated. 
         // Staff can generate regardless of pass status or validation status.
         if ($isParticipant && (!$participant->passed || !$participant->is_score_validated)) {
-            abort(403, 'Certificate only available for participants who have passed the test and have validated scores');
+            abort(403, 'Sertifikat hanya tersedia untuk peserta dengan skor tervalidasi yang memenuhi ambang batas ketentuan.');
         }
 
         // Ensure verification_token always exists before generating QR verification URL

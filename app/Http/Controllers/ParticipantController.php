@@ -260,7 +260,7 @@ class ParticipantController extends Controller
 
         if ($existingParticipant) {
             if ($existingParticipant->passed) {
-                $message = $idLabel . ' ini sudah dinyatakan LULUS. Sesuai ketentuan, Anda tidak dapat mendaftar kembali.';
+                $message = $idLabel . ' ini sudah memiliki skor tes TOEFL yang memenuhi ambang batas ketentuan sehingga tidak dapat mendaftar kembali.';
             } elseif ($existingParticipant->status === 'registered') {
                 $message = $idLabel . ' ini sudah memiliki akun terdaftar. Silakan masuk melalui Portal Peserta untuk melanjutkan pendaftaran tes.';
             } else {
@@ -468,7 +468,7 @@ class ParticipantController extends Controller
 
         if ($participant->passed) {
             return redirect()->route('participant.dashboard', $participant->id)
-                ->with('error', 'Anda sudah dinyatakan LULUS sehingga tidak perlu mendaftar tes kembali.');
+                ->with('error', 'Skor tes TOEFL Anda sudah memenuhi ambang batas ketentuan dan sertifikat telah tersedia sehingga tidak perlu mendaftar tes kembali.');
         }
 
         if ($participant->hasTestRegistration()) {
@@ -512,7 +512,7 @@ class ParticipantController extends Controller
 
         if ($participant->passed) {
             return redirect()->route('participant.dashboard', $participant->id)
-                ->with('error', 'Anda sudah dinyatakan LULUS sehingga tidak dapat mendaftar tes lagi.');
+                ->with('error', 'Skor tes TOEFL Anda sudah memenuhi ambang batas ketentuan sehingga tidak dapat mendaftar tes lagi.');
         }
 
         if ($participant->hasTestRegistration()) {
@@ -777,9 +777,9 @@ class ParticipantController extends Controller
         $this->authorizeParticipant($id);
         $participant = Participant::findOrFail($id);
 
-        // Check if the participant has already passed the test before
+        // Check if the participant already met the passing threshold
         if ($participant->passed == 1 || $participant->passed === true) {
-            return redirect()->back()->withErrors(['general' => 'Peserta yang telah lulus tidak dapat melakukan pendaftaran ulang.'])->withInput();
+            return redirect()->back()->withErrors(['general' => 'Skor tes TOEFL Anda sudah memenuhi ambang batas ketentuan sehingga tidak dapat melakukan pendaftaran ulang.'])->withInput();
         }
 
         $validator = Validator::make($request->all(), [
