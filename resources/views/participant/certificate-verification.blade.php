@@ -273,12 +273,12 @@
                 </div>
                 <div class="info-row">
                     <span class="info-label">Tanggal Ujian</span>
-                    <span class="info-value">{{ $participant->schedule->date->format('d F Y') }}</span>
+                    <span class="info-value">{{ $participant->schedule->date->format('F jS, Y') }}</span>
                 </div>
                 <div class="info-row">
                     <span class="info-label">Masa Berlaku</span>
                     <span class="info-value">
-                        Hingga {{ $participant->schedule->date->copy()->addYears(2)->format('d F Y') }}
+                        Hingga {{ $participant->schedule->date->copy()->addYears(2)->format('F jS, Y') }}
                     </span>
                 </div>
             </div>

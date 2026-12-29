@@ -676,7 +676,7 @@
                             <td class="bio-label">Place, Date of Birth</td>
                             <td class="bio-colon">:</td>
                             <td class="bio-value">
-                                {{ $participant->birth_place ? $participant->birth_place . ', ' : '' }}{{ $participant->birth_date ? $participant->birth_date->format('d F Y') : '-' }}
+                                {{ $participant->birth_place ? $participant->birth_place . ', ' : '' }}<span style="text-transform: none;">{{ $participant->birth_date ? $participant->birth_date->format('F jS, Y') : '-' }}</span>
                             </td>
                         </tr>
                         <tr>
@@ -771,18 +771,18 @@
                         <tr>
                             <td>
                                 <div class="date-strip-label">Test Date</div>
-                                <div class="date-strip-val">{{ $testDate ? $testDate->format('d F Y') : '-' }}</div>
+                                <div class="date-strip-val">{{ $testDate ? $testDate->format('F jS, Y') : '-' }}</div>
                             </td>
                             <td>
                                 <div class="date-strip-label">Valid Until</div>
-                                <div class="date-strip-val">{{ $testDate ? $testDate->copy()->addYears(2)->format('d F Y') : '-' }}</div>
+                                <div class="date-strip-val">{{ $testDate ? $testDate->copy()->addYears(2)->format('F jS, Y') : '-' }}</div>
                             </td>
                         </tr>
                     </table>
                 </td>
 
                 <td class="sign-col">
-                    <div class="sign-location">Kendari, {{ $testDate ? $testDate->format('d F Y') : now()->format('d F Y') }}</div>
+                    <div class="sign-location">Kendari, {{ $testDate ? $testDate->format('F jS, Y') : now()->format('F jS, Y') }}</div>
                     <div class="sign-title">{{ $signerTitle }}</div>
 
                     <div class="sign-stage">
