@@ -219,10 +219,16 @@
                                 <td>{{ $participant->nim }}</td>
                                 <td>
                                     {{ $participant->name }}
-                                    @if($participant->previous_participations_count > 0)
-                                        <span class="badge bg-info text-dark ms-1" style="font-size: 0.7rem;" title="Riwayat Tes">
-                                            <i class="fas fa-history me-1"></i>{{ $participant->previous_participations_count }}
-                                        </span>
+                                    @if(($participant->previous_participations_count ?? 0) > 0)
+                                        <button type="button"
+                                            class="badge bg-info text-dark border-0 ms-1 btn-view-test-history"
+                                            style="font-size: 0.7rem; cursor: pointer;"
+                                            data-name="{{ $participant->name }}"
+                                            data-nim="{{ $participant->nim }}"
+                                            data-history='@json($participant->test_history_payload ?? [])'
+                                            title="Klik untuk melihat riwayat tes (Total {{ $participant->total_tests_count ?? 1 }}x tes)">
+                                            <i class="fas fa-history me-1"></i>Tes ke-{{ $participant->attempt_number ?? 1 }} ({{ $participant->total_tests_count ?? 1 }}x)
+                                        </button>
                                     @endif
                                     @if($participant->hasCourseInfo())
                                         @php
@@ -517,6 +523,8 @@
         @csrf
         @method('DELETE')
     </form>
+
+    @include('admin.partials.test-history-modal')
 
 @endsection
 

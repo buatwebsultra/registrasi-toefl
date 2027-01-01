@@ -400,7 +400,20 @@
                                     @forelse($searchResults as $result)
                                         <tr>
                                             <td>
-                                                <div class="fw-bold">{{ $result->name }}</div>
+                                                <div class="fw-bold">
+                                                    {{ $result->name }}
+                                                    @if(($result->previous_participations_count ?? 0) > 0)
+                                                        <button type="button"
+                                                            class="badge bg-info text-dark border-0 ms-1 btn-view-test-history"
+                                                            style="font-size: 0.7rem; cursor: pointer;"
+                                                            data-name="{{ $result->name }}"
+                                                            data-nim="{{ $result->nim }}"
+                                                            data-history='@json($result->test_history_payload ?? [])'
+                                                            title="Klik untuk melihat semua riwayat tes peserta ini">
+                                                            <i class="fas fa-history me-1"></i>Riwayat ({{ $result->total_tests_count ?? 1 }}x)
+                                                        </button>
+                                                    @endif
+                                                </div>
                                                 <div class="small text-muted">{{ $result->nim }}</div>
                                             </td>
                                             <td>
@@ -898,6 +911,8 @@
             </div>
         </div>
     </div>
+
+    @include('admin.partials.test-history-modal')
 
     <script nonce="{{ $csp_nonce ?? '' }}">
         // Auto-show modal for success/error messages

@@ -142,8 +142,14 @@ class Participant extends Model
      */
     public function previousParticipations()
     {
-        return $this->hasMany(self::class, 'nim', 'nim')
-            ->where('id', '!=', $this->id);
+        $relation = $this->hasMany(self::class, 'nim', 'nim')
+            ->whereNotNull('schedule_id');
+
+        if ($this->exists) {
+            $relation->where('id', '!=', $this->id);
+        }
+
+        return $relation;
     }
 
     // Accessor to get academic level from study program

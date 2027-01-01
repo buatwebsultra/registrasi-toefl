@@ -716,7 +716,10 @@
             <div class="col-12">
                 <div class="secondary-section">
                     <div class="secondary-header" data-bs-toggle="collapse" data-bs-target="#historyCollapse">
-                        <span><i class="fas fa-history me-2 text-info"></i>Riwayat Tes Peserta</span>
+                        <span>
+                            <i class="fas fa-history me-2 text-info"></i>Riwayat Tes Peserta
+                            <span class="badge bg-info bg-opacity-10 text-primary rounded-pill ms-2">{{ $testHistory->count() }} Catatan</span>
+                        </span>
                         <i class="fas fa-chevron-down text-muted"></i>
                     </div>
                     <div class="collapse show" id="historyCollapse">
@@ -725,10 +728,11 @@
                                 <table class="table table-hover mb-0 align-middle">
                                     <thead class="bg-light">
                                         <tr>
-                                            <th class="px-4 py-3 text-muted small text-uppercase fw-bold">Tanggal Tes</th>
-                                            <th class="px-4 py-3 text-muted small text-uppercase fw-bold">Jenis Tes</th>
-                                            <th class="px-4 py-3 text-muted small text-uppercase fw-bold">Skor</th>
-                                            <th class="px-4 py-3 text-muted small text-uppercase fw-bold">Status</th>
+                                            <th class="px-4 py-3 text-muted small text-uppercase fw-bold">Tanggal &amp; Ruangan</th>
+                                            <th class="px-3 py-3 text-muted small text-uppercase fw-bold">Jenis Tes</th>
+                                            <th class="px-3 py-3 text-muted small text-uppercase fw-bold">Kehadiran</th>
+                                            <th class="px-3 py-3 text-muted small text-uppercase fw-bold">Skor</th>
+                                            <th class="px-3 py-3 text-muted small text-uppercase fw-bold">Status</th>
                                             <th class="px-4 py-3 text-muted small text-uppercase fw-bold text-end">Aksi</th>
                                         </tr>
                                     </thead>
@@ -742,49 +746,76 @@
                                                     </div>
                                                     <div class="small text-muted">
                                                         {{ optional($history->schedule)->time ? \Carbon\Carbon::parse($history->schedule->time)->format('H:i') . ' WITA' : '-' }}
+                                                        @if(optional($history->schedule)->room)
+                                                            &bull; <span class="fw-semibold text-dark">{{ $history->schedule->room }}</span>
+                                                        @endif
                                                     </div>
                                                 </td>
-                                                <td class="px-4 py-3">
-                                                    <span
-                                                        class="badge bg-light text-dark border">{{ $history->test_category }}</span>
+                                                <td class="px-3 py-3">
+                                                    <span class="badge bg-light text-dark border">
+                                                        {{ $history->schedule_id ? $history->display_test_category : 'Belum Daftar Tes' }}
+                                                    </span>
                                                     @if($history->id == $participant->id)
-                                                        <span class="badge bg-primary ms-1">Current</span>
+                                                        <span class="badge bg-primary ms-1">Saat Ini</span>
                                                     @endif
                                                 </td>
-                                                <td class="px-4 py-3">
-                                                    @if($history->test_score)
-                                                        <span
-                                                            class="fw-bold {{ $history->passed ? 'text-success' : 'text-danger' }}">
-                                                            {{ $history->test_score }}
-                                                        </span>
+                                                <td class="px-3 py-3">
+                                                    @if($history->attendance === 'present')
+                                                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2">Hadir</span>
+                                                    @elseif($history->attendance === 'absent')
+                                                        <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-2">Tidak Hadir</span>
+                                                    @elseif($history->attendance === 'permission')
+                                                        <span class="badge bg-warning bg-opacity-10 text-dark rounded-pill px-2">Izin</span>
+                                                    @else
+                                                        <span class="text-muted small">Belum Absen</span>
+                                                    @endif
+                                                </td>
+                                                <td class="px-3 py-3">
+                                                    @if(!is_null($history->test_score))
+                                                        <div class="fw-bold {{ $history->passed ? 'text-success' : 'text-danger' }}">
+                                                            {{ number_format($history->test_score, 0, '', '') }}
+                                                            @if($history->is_score_validated)
+                                                                <i class="fas fa-check-circle text-primary ms-1 small" title="Tervalidasi"></i>
+                                                            @else
+                                                                <span class="badge bg-secondary bg-opacity-10 text-secondary ms-1" style="font-size: 0.65rem;">Draft</span>
+                                                            @endif
+                                                        </div>
+                                                        @if($history->listening_score_pbt || $history->structure_score_pbt || $history->reading_score_pbt)
+                                                            <div class="small text-muted" style="font-size: 0.72rem;">
+                                                                L:{{ $history->listening_score_pbt ?? '-' }}
+                                                                S:{{ $history->structure_score_pbt ?? '-' }}
+                                                                R:{{ $history->reading_score_pbt ?? '-' }}
+                                                            </div>
+                                                        @endif
                                                     @else
                                                         <span class="text-muted">-</span>
                                                     @endif
                                                 </td>
-                                                <td class="px-4 py-3">
+                                                <td class="px-3 py-3">
                                                     @if($history->status == 'confirmed')
-                                                        <span
-                                                            class="badge bg-success bg-opacity-10 text-success rounded-pill px-3">Terkonfirmasi</span>
+                                                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3">Terkonfirmasi</span>
                                                     @elseif($history->status == 'pending')
-                                                        <span
-                                                            class="badge bg-warning bg-opacity-10 text-warning rounded-pill px-3">Pending</span>
+                                                        <span class="badge bg-warning bg-opacity-10 text-dark rounded-pill px-3">Menunggu</span>
+                                                    @elseif($history->status == 'registered')
+                                                        <span class="badge bg-info bg-opacity-10 text-primary rounded-pill px-3">Akun Terdaftar</span>
                                                     @else
-                                                        <span
-                                                            class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3">Ditolak</span>
+                                                        <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3">Ditolak</span>
                                                     @endif
                                                 </td>
                                                 <td class="px-4 py-3 text-end">
                                                     @if($history->id != $participant->id)
                                                         <a href="{{ route('admin.participant.details', $history->id) }}"
-                                                            class="btn btn-sm btn-outline-primary rounded-pill">
-                                                            Lihat
+                                                            class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                                            <i class="fas fa-eye me-1"></i>Lihat
                                                         </a>
+                                                    @else
+                                                        <span class="text-muted small">Dibuka</span>
                                                     @endif
                                                 </td>
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="5" class="text-center py-5 text-muted">
+                                                <td colspan="6" class="text-center py-5 text-muted">
                                                     <i class="fas fa-history fa-2x mb-3 d-block opacity-50"></i>
                                                     Belum ada riwayat tes lainnya.
                                                 </td>

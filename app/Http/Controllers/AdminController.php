@@ -141,6 +141,8 @@ class AdminController extends Controller
                 ->paginate(20, ['*'], 'search_page')
                 ->withQueryString();
 
+            $this->attachTestHistorySummary($searchResults->getCollection());
+
             ActivityLogger::log('Pencarian Peserta', "Admin mencari peserta dengan keyword: {$searchQuery}");
         }
 
@@ -473,8 +475,7 @@ class AdminController extends Controller
         // Start from Participant model for cleaner selection and avoiding relationship/table name ambiguity
         $query = Participant::query()
             ->where('schedule_id', $scheduleId)
-            ->with(['studyProgram', 'faculty']) // Include faculty just in case it's needed
-            ->withCount('previousParticipations'); // Efficiently count test history
+            ->with(['studyProgram', 'faculty']); // Include faculty just in case it's needed
 
         // Jika ada parameter pencarian NIM / Nama
         if ($searchNim) {
@@ -500,6 +501,7 @@ class AdminController extends Controller
         }
 
         $participants = $query->paginate($perPage)->appends(request()->query());
+        $this->attachTestHistorySummary($participants->getCollection());
 
         // Hitung total peserta untuk kebutuhan view
         $totalParticipants = Participant::where('schedule_id', $scheduleId)->count();
@@ -531,12 +533,100 @@ class AdminController extends Controller
         // Get all test history for this participant (using NIM to find all related records)
         // Normalize NIM to ensure case-insensitive matching
         $normalizedNim = strtoupper(trim($participant->nim));
-        $testHistory = Participant::whereRaw('UPPER(nim) = ?', [$normalizedNim])
-            ->with('schedule')
+        $testHistory = Participant::whereRaw('UPPER(TRIM(nim)) = ?', [$normalizedNim])
+            ->with(['schedule', 'studyProgram'])
             ->orderBy('id', 'desc')
             ->get();
 
         return view('admin.participant-details', compact('participant', 'testHistory'));
+    }
+
+    /**
+     * Attach accurate, case-insensitive test history counts and structured attempt summaries
+     * to a collection of participants using a single batched query (fixes self-counting bug).
+     */
+    private function attachTestHistorySummary(\Illuminate\Support\Collection $participants): void
+    {
+        if ($participants->isEmpty()) {
+            return;
+        }
+
+        $normalizedNims = $participants
+            ->pluck('nim')
+            ->filter()
+            ->map(fn ($nim) => strtoupper(trim((string) $nim)))
+            ->unique()
+            ->values();
+
+        if ($normalizedNims->isEmpty()) {
+            return;
+        }
+
+        $placeholders = implode(',', array_fill(0, $normalizedNims->count(), '?'));
+
+        $allRecords = Participant::with(['schedule', 'studyProgram'])
+            ->whereNotNull('schedule_id')
+            ->whereRaw("UPPER(TRIM(nim)) IN ({$placeholders})", $normalizedNims->all())
+            ->orderBy('id', 'desc')
+            ->get()
+            ->groupBy(fn ($item) => strtoupper(trim((string) $item->nim)));
+
+        foreach ($participants as $participant) {
+            $key = strtoupper(trim((string) $participant->nim));
+            $records = $allRecords->get($key, collect());
+
+            $otherRecords = $records->where('id', '!=', $participant->id)->values();
+            $totalTests = $records->count();
+
+            // Compute chronological attempt number (1 = first test, 2 = second test, etc.)
+            $chronological = $records->sortBy('id')->values();
+            $posIndex = $chronological->search(fn ($r) => $r->id === $participant->id);
+            $attemptNumber = $posIndex !== false ? ($posIndex + 1) : ($totalTests > 0 ? $totalTests : 1);
+
+            $participant->previous_participations_count = $otherRecords->count();
+            $participant->total_tests_count = $totalTests;
+            $participant->attempt_number = $attemptNumber;
+            $participant->test_history_payload = $records->map(function ($rec) use ($participant) {
+                $schedDate = optional($rec->schedule)->date
+                    ? $rec->schedule->date->format('d M Y')
+                    : ($rec->test_date ? $rec->test_date->format('d M Y') : '-');
+                $schedTime = optional($rec->schedule)->time
+                    ? \Carbon\Carbon::parse($rec->schedule->time)->format('H:i') . ' WITA'
+                    : '-';
+                $attendanceLabel = match ($rec->attendance) {
+                    'present' => 'Hadir',
+                    'absent' => 'Tidak Hadir',
+                    'permission' => 'Izin',
+                    default => 'Belum Absen',
+                };
+                $statusLabel = match ($rec->status) {
+                    'confirmed' => 'Terkonfirmasi',
+                    'pending' => 'Menunggu',
+                    'registered' => 'Akun Terdaftar',
+                    default => 'Ditolak',
+                };
+
+                return [
+                    'id' => $rec->id,
+                    'is_current' => $rec->id === $participant->id,
+                    'date' => $schedDate,
+                    'time' => $schedTime,
+                    'room' => optional($rec->schedule)->room ?? '-',
+                    'category' => $rec->display_test_category,
+                    'attendance' => $rec->attendance,
+                    'attendance_label' => $attendanceLabel,
+                    'score' => !is_null($rec->test_score) ? number_format($rec->test_score, 0, '', '') : null,
+                    'l' => $rec->listening_score_pbt,
+                    's' => $rec->structure_score_pbt,
+                    'r' => $rec->reading_score_pbt,
+                    'validated' => (bool) $rec->is_score_validated,
+                    'passed' => $rec->passed,
+                    'status' => $rec->status,
+                    'status_label' => $statusLabel,
+                    'details_url' => route('admin.participant.details', $rec->id),
+                ];
+            })->values()->all();
+        }
     }
 
     public function updateParticipantData(Request $request, $id)
