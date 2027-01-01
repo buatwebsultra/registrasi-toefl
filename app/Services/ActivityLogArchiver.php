@@ -84,7 +84,8 @@ class ActivityLogArchiver
         // Step 1: Write complete archive to a temporary file BEFORE deleting anything
         if ($archive) {
             $dir = $this->archiveDirectory();
-            File::ensureDirectoryExists($dir, 0750, true);
+            File::ensureDirectoryExists($dir, 0775, true);
+            @chmod($dir, 0775);
 
             $useGzip = function_exists('gzopen');
             $ext = $useGzip ? 'csv.gz' : 'csv';
@@ -155,6 +156,7 @@ class ActivityLogArchiver
                     throw new RuntimeException("Gagal memindahkan arsip sementara ke {$archivePath}");
                 }
 
+                @chmod($archivePath, 0664);
                 $archiveSizeBytes = (int) @filesize($archivePath);
             } catch (\Throwable $e) {
                 if ($handle !== null) {
@@ -214,23 +216,28 @@ class ActivityLogArchiver
     public function listArchives(): array
     {
         $dir = $this->archiveDirectory();
-        if (!File::isDirectory($dir)) {
+        if (!File::isDirectory($dir) || !is_readable($dir)) {
             return [];
         }
 
         $archives = [];
-        foreach (File::files($dir) as $file) {
-            $name = $file->getFilename();
-            if (!preg_match('/^activity_logs_[A-Za-z0-9_.-]+\.csv(\.gz)?$/', $name)) {
-                continue;
+        try {
+            foreach (File::files($dir) as $file) {
+                $name = $file->getFilename();
+                if (!preg_match('/^activity_logs_[A-Za-z0-9_.-]+\.csv(\.gz)?$/', $name)) {
+                    continue;
+                }
+                $archives[] = [
+                    'filename' => $name,
+                    'size_bytes' => $file->getSize(),
+                    'size_human' => $this->formatBytes($file->getSize()),
+                    'modified_at' => date('d/m/Y H:i:s', $file->getMTime()),
+                    'mtime' => $file->getMTime(),
+                ];
             }
-            $archives[] = [
-                'filename' => $name,
-                'size_bytes' => $file->getSize(),
-                'size_human' => $this->formatBytes($file->getSize()),
-                'modified_at' => date('d/m/Y H:i:s', $file->getMTime()),
-                'mtime' => $file->getMTime(),
-            ];
+        } catch (\Throwable $e) {
+            Log::warning('Tidak dapat membaca direktori arsip activity_logs: ' . $e->getMessage());
+            return [];
         }
 
         usort($archives, fn ($a, $b) => $b['mtime'] <=> $a['mtime']);
